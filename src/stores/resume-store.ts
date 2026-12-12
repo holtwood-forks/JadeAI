@@ -16,6 +16,9 @@ import {
 import { useEditorStore } from '@/stores/editor-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { normalizeSectionContent } from '@/lib/resume/normalize-content';
+import { parseThemeConfig } from '@/lib/resume/parse-theme-config';
+
+export class ResumeSaveError extends Error {}
 
 /**
  * Best-effort PUT of a captured draft, independent of the current store
@@ -49,7 +52,7 @@ async function putResumeDraft(resume: Resume, sections: ResumeSection[]): Promis
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(
+    throw new ResumeSaveError(
       typeof data?.error === 'string' ? data.error : 'Failed to save resume'
     );
   }
@@ -201,9 +204,10 @@ export const useResumeStore = create<ResumeStore>((set, get) => ({
       ...s,
       content: normalizeSectionContent(s.type, structuredClone(s.content)) as unknown as typeof s.content,
     }));
+    const themeConfig = (parseThemeConfig(resume.themeConfig) ?? {}) as Resume['themeConfig'];
 
     set({
-      currentResume: { ...resume, sections },
+      currentResume: { ...resume, themeConfig, sections },
       sections,
       isDirty: false,
       // The store now shows a different resume; the old save may still be in
@@ -404,7 +408,7 @@ export const useResumeStore = create<ResumeStore>((set, get) => ({
         const data = await response.json().catch(() => null);
         // Store was reset while the save was in flight — no one is listening.
         if (!get().currentResume) return;
-        throw new Error(
+        throw new ResumeSaveError(
           typeof data?.error === 'string' ? data.error : 'Failed to save resume'
         );
       }
@@ -485,6 +489,7 @@ export const useResumeStore = create<ResumeStore>((set, get) => ({
       await request;
     } catch (error) {
       console.error('Failed to save resume:', error);
+      throw error;
     } finally {
       // A newer save may already have replaced the in-flight slot; only clear
       // the one this call owns. Checking the promise (not the resume id) also
@@ -512,12 +517,12 @@ export const useResumeStore = create<ResumeStore>((set, get) => ({
       set({ _saveTimeout: null });
     }
     await get().save();
-    // save() swallows background failures to keep autosave quiet. Callers use
+    // Autosave callers swallow save errors themselves. Foreground callers use
     // flushSave before handing the resume to the server, so they must know
     // when the flush did not actually persist anything.
     const state = get();
     if (state.isDirty && !state.isSaving) {
-      throw new Error('Failed to save the latest resume before the AI request.');
+      throw new ResumeSaveError('Failed to save the latest resume before the AI request.');
     }
   },
 

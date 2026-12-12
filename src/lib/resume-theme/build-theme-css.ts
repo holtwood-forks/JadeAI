@@ -133,7 +133,7 @@ ${ALPHA_STEPS.map((a) => `       --theme-accent-alpha-${a}: ${withAlpha(safeThem
         ${needsPadding ? `padding-top: ${margin.top}px !important; padding-right: ${margin.right}px !important; padding-bottom: ${margin.bottom}px !important; padding-left: ${margin.left}px !important;` : ''}
         ${themeVariables}
       }
-      ${selector} :where(h1) {
+      ${selector} :where(h1, [data-resume-h1]) {
         font-size: var(--base-h1-size);
         line-height: var(--base-line-spacing);
       }
@@ -145,7 +145,7 @@ ${ALPHA_STEPS.map((a) => `       --theme-accent-alpha-${a}: ${withAlpha(safeThem
         font-size: var(--base-h3-size);
         line-height: var(--base-line-spacing);
       }
-      ${selector} :where(h1, h2, h3):not([style*="color"]) {
+      ${selector} :where(h1, h2, h3, [data-resume-h1]):not([style*="color"]) {
         color: var(--theme-primary-color);
       }
       ${selector} :where(h2[class*="border-b"], [data-section-heading]) {
@@ -156,12 +156,15 @@ ${ALPHA_STEPS.map((a) => `       --theme-accent-alpha-${a}: ${withAlpha(safeThem
       }
       ${primaryIsDark ? `
       ${selector} [style*="background"][style*="#"] h1:not([style*="color"]),
+      ${selector} [style*="background"][style*="#"] [data-resume-h1]:not([style*="color"]),
       ${selector} [style*="background"][style*="#"] h2:not([style*="color"]),
       ${selector} [style*="background"][style*="#"] h3:not([style*="color"]),
       ${selector} [style*="background"][style*="linear-gradient"] h1:not([style*="color"]),
+      ${selector} [style*="background"][style*="linear-gradient"] [data-resume-h1]:not([style*="color"]),
       ${selector} [style*="background"][style*="linear-gradient"] h2:not([style*="color"]),
       ${selector} [style*="background"][style*="linear-gradient"] h3:not([style*="color"]),
       ${selector} .bg-black h1:not([style*="color"]),
+      ${selector} .bg-black [data-resume-h1]:not([style*="color"]),
       ${selector} .bg-black h2:not([style*="color"]),
       ${selector} .bg-black h3:not([style*="color"]) {
         color: #ffffff !important;

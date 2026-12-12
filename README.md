@@ -7,15 +7,15 @@
 拖拽编辑、AI 优化、版本历史、模拟面试、多格式导出，一站式完成简历制作与求职准备。
 
 > **本项目是 fork** — 原始项目：[**LingyiChen-AI/JadeAI**](https://github.com/LingyiChen-AI/JadeAI)（原作者 Lingyi Chen 等）。
-> 本仓库由 [holtwood-forks](https://github.com/holtwood-forks) 组织维护，遵循上游 Apache-2.0 许可。
-> 本仓库**不发布构建产物**，应用下载与最新动态请前往 [上游 Releases](https://github.com/LingyiChen-AI/JadeAI/releases/latest)。
+> 本仓库由 [build-workbench](https://github.com/build-workbench) 组织维护，遵循上游 Apache-2.0 许可。
+> 桌面安装包由本仓库的 Release workflow 构建，并发布到 [Releases](https://github.com/build-workbench/JadeAI/releases)；Web 版不预设公共 Docker 镜像，请使用仓库内 Dockerfile 自行构建部署。
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org/)
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-222?logo=githubpages)](https://holtwood-forks.github.io/JadeAI/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-222?logo=githubpages)](https://build-workbench.github.io/JadeAI/)
 
 
 [![Powered by OrcaRouter](https://img.shields.io/badge/Powered_by-OrcaRouter-2563eb)](https://www.orcarouter.ai/)
@@ -27,7 +27,7 @@
 
 ---
 
-> 仓库首页：https://holtwood-forks.github.io/JadeAI/\
+> 仓库首页：https://build-workbench.github.io/JadeAI/\
 > GitHub Pages 只承载项目主页与说明文档；完整应用需要服务端运行环境来支持 API、认证、数据库和导出能力。
 
 ## JadeAI 是什么
@@ -154,6 +154,36 @@ JadeAI 是一个面向简历编辑、AI 优化和求职准备的全栈应用。�
 | 国际化 | next-intl |
 
 ## 快速开始
+
+### 桌面客户端（macOS / Windows）
+
+桌面客户端把 Next.js 服务与 SQLite 数据都运行在本机，适合个人离线编辑与隐私敏感场景。macOS（Apple Silicon / Intel）与 Windows 安装包由 `.github/workflows/desktop-release.yml` 在打 tag 时构建，并发布到本仓库 [Releases](https://github.com/build-workbench/JadeAI/releases)。
+
+| 平台 | 安装包 |
+|---|---|
+| macOS（Apple Silicon） | `JadeAI-*-mac-arm64.dmg` |
+| macOS（Intel） | `JadeAI-*-mac-x64.dmg` |
+| Windows x64 | `JadeAI-*-win-x64-setup.exe` |
+
+当前安装包未使用 Apple Developer ID / Windows 代码签名证书：
+
+- macOS 首次打开可按 Release 说明执行 `xattr -dr com.apple.quarantine /Applications/JadeAI.app`，或在「系统设置 → 隐私与安全性」中选择仍要打开。
+- Windows SmartScreen 提示时选择「更多信息 → 仍要运行」。
+
+客户端数据保存在本机用户目录（macOS：`~/Library/Application Support/JadeAI/`；Windows：`%APPDATA%\JadeAI\`）。PDF 导出会优先使用本机已安装的 Chrome、Edge 或 Chromium；没有可用浏览器时，可在导出失败后使用打印回退。AI 功能只有在你配置并触发时才会访问对应模型服务。
+
+桌面端开发命令：
+
+```bash
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev:desktop
+```
+
+首次运行 `dev:desktop` 时 Electron 会先下载桌面运行时。若 GitHub Releases 下载不稳定，可临时使用镜像：
+
+```bash
+ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ corepack pnpm dev:desktop
+```
 
 ### Docker（推荐）
 
@@ -313,7 +343,7 @@ SQLITE_PATH=/path/to/jade.db BACKUP_DIR=/path/to/backups BACKUP_KEEP=30 pnpm db:
 ### 本地开发
 
 ```bash
-git clone https://github.com/holtwood-forks/JadeAI.git
+git clone https://github.com/build-workbench/JadeAI.git
 cd JadeAI
 
 pnpm install
@@ -403,7 +433,7 @@ standalone 产物不会自动复制 `public/` 与 `.next/static/`，裸机部署
 | `SQLITE_PATH` | 否 | `./data/jade.db` | SQLite 数据库文件路径 |
 | `AUTH_ENABLED` | 否 | `false` | 启用 Google OAuth（`true`）或使用指纹模式（`false`） |
 | `JADE_SINGLE_USER` | 否 | `false` | 设为 `true` 时切换到单本地用户模式（所有请求映射到 id 为 `local` 的用户，跳过指纹与 NextAuth）。仅建议本机/内网使用，公网需在前面加认证。**不可与 `AUTH_ENABLED=true` 同时设置**：两者冲突时服务会拒绝启动 |
-| `JADE_RUNTIME` | 否 | — | 历史别名；设为 `desktop` 时身份模式等同 `JADE_SINGLE_USER=true`，并额外强制 SQLite |
+| `JADE_RUNTIME` | 否 | — | 桌面客户端由 Electron 自动设为 `desktop`；身份模式等同 `JADE_SINGLE_USER=true`，并额外强制 SQLite |
 | `FEATURE_RECRUIT` | 否 | `true` | 设为 `false` 时隐藏招聘入口并将 `/recruit` 重定向到 dashboard；路由与数据表保留 |
 | `JADE_HOME` | 否 | — | 设为 `dashboard` 时访问 `/` 直接进入工作台；默认展示落地页 |
 | `GOOGLE_CLIENT_ID` | OAuth 时 | — | Google OAuth 客户端 ID |
@@ -429,7 +459,10 @@ src/
 │   │   ├── dashboard/          # 简历列表与管理
 │   │   ├── editor/[id]/        # 简历编辑器
 │   │   ├── preview/[id]/       # 全屏预览
-│   │   ├── templates/          # 模板画廊
+│   │   ├── templates/          # 模板画廊与 SEO 详情页
+│   │   ├── blog/               # 双语博客
+│   │   ├── privacy/            # 隐私政策
+│   │   ├── terms/              # 服务条款
 │   │   └── share/[token]/      # 公开分享简历查看
 │   └── api/
 │       ├── ai/                 # AI 接口
@@ -450,6 +483,8 @@ src/
 │   ├── ai/                     # AI 对话面板与气泡
 │   ├── preview/templates/      # 50 套简历模板
 │   ├── dashboard/              # 仪表盘卡片、网格、弹窗
+│   ├── landing/                # 落地页、FAQ 与模板展示
+│   ├── desktop/                # 桌面端更新提示
 │   └── layout/                 # 头部、主题、语言切换
 ├── lib/
 │   ├── db/                     # Schema、仓库、迁移、适配器
@@ -459,6 +494,8 @@ src/
 ├── stores/                     # Zustand 状态仓库（简历、编辑器、设置、UI、引导）
 └── types/                      # TypeScript 类型定义
 ```
+
+桌面端相关代码位于 `electron/`（main/preload）、`resources/`（图标与启动页）与 `config/electron-builder.config.cjs`；跨平台构建驱动在 `scripts/build-standalone.mjs`、`scripts/build-desktop.mjs` 与 `scripts/build-electron.mjs`。
 
 数据库选择规则：
 
@@ -477,6 +514,9 @@ src/
 | `pnpm dev` | 启动开发服务器 |
 | `pnpm build` | 生产构建（不含 standalone 产物） |
 | `pnpm build:standalone` | 生成 standalone 产物，用于裸机/Docker |
+| `pnpm dev:desktop` | 启动 Electron 桌面端开发循环 |
+| `pnpm build:desktop` | 构建桌面端所需 standalone 与 Electron bundles |
+| `pnpm dist:mac` / `pnpm dist:win` | 本机构建 macOS / Windows 安装包 |
 | `pnpm type-check` | TypeScript 类型检查 |
 | `pnpm lint` | ESLint 检查 |
 | `pnpm db:generate` | 生成 SQLite 迁移 |
@@ -548,7 +588,7 @@ PDF 导出使用 Puppeteer Core + @sparticuz/chromium。50 套模板各有独立
 
 </details>
 
-## Star History
+## 上游 Star History
 
 <a href="https://www.star-history.com/?repos=LingyiChen-AI%2FJadeAI&type=date&legend=top-left">
   <picture>

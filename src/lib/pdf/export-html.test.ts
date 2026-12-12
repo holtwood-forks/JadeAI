@@ -32,8 +32,8 @@ const REQUIRED_PDF_PAGINATION_SNIPPETS = [
 const HTML_REGRESSION_CASES: HtmlRegressionCase[] = [
   {
     fixtureName: 'modern-long-content',
-    expectedLength: 57987,
-    expectedSha256: '9d5f1b9a9c9ae227c5dbf3d6b30d1fd3d163efd747c23d023cef0e4b2b008bcd',
+    expectedLength: 58298,
+    expectedSha256: '1840e12c0e00445a38a82e7ffb2e9b997b7b2b58a43c5e8ecf8509a0cefb145d',
     dataAttributes: {
       'data-page-mode': 'edge-to-edge',
       'data-surface-mode': 'background',
@@ -51,8 +51,8 @@ const HTML_REGRESSION_CASES: HtmlRegressionCase[] = [
   },
   {
     fixtureName: 'sidebar-long-content',
-    expectedLength: 65199,
-    expectedSha256: '002aa5553a0df6172f000ca44308ef2b5559a369e3fe3c73c182e471eb67cb24',
+    expectedLength: 65510,
+    expectedSha256: '2e09c9474c47778a497c2e12c947898f8071f51fd6676bf6ad448f36cf9500f2',
     dataAttributes: {
       'data-page-mode': 'edge-to-edge',
       'data-surface-mode': 'sidebar-dark',
@@ -70,8 +70,8 @@ const HTML_REGRESSION_CASES: HtmlRegressionCase[] = [
   },
   {
     fixtureName: 'compact-dense',
-    expectedLength: 57912,
-    expectedSha256: 'cff92d2ccc51a688170a357bfb806f1996b604057219938617a44fd8e5bdc8ea',
+    expectedLength: 58223,
+    expectedSha256: 'f8e8c60f4f812e026c6a402b79cb98e06361eb9e2037c3ccb400df7f3538abac',
     dataAttributes: {
       'data-page-mode': 'edge-to-edge',
       'data-surface-mode': 'background',
@@ -85,8 +85,8 @@ const HTML_REGRESSION_CASES: HtmlRegressionCase[] = [
   },
   {
     fixtureName: 'neon-dark-background',
-    expectedLength: 64442,
-    expectedSha256: '47cf9f06ca0ac60838c761605746da804ec6a3041c16b8bffa57b173cb399bc2',
+    expectedLength: 64478,
+    expectedSha256: '3bcacf05220c291d45dc091f0761fd6a73511df624b2e02e67ec7dd86bfdfb04',
     dataAttributes: {
       'data-page-mode': 'edge-to-edge',
       'data-surface-mode': 'full-dark',
@@ -104,8 +104,8 @@ const HTML_REGRESSION_CASES: HtmlRegressionCase[] = [
   },
   {
     fixtureName: 'swiss-page-gap',
-    expectedLength: 64483,
-    expectedSha256: '86d6422c325fe7b39f1720ac4077d616bdb462b81f044dcb739fcdfd31d6d81f',
+    expectedLength: 64794,
+    expectedSha256: '393b689ede1b2df1ff5b2066c0d39563e3ab4c119f0fb38c3ec2bb1860454dae',
     dataAttributes: {
       'data-page-mode': 'standard',
       'data-surface-mode': 'light',
@@ -122,8 +122,8 @@ const HTML_REGRESSION_CASES: HtmlRegressionCase[] = [
   },
   {
     fixtureName: 'gradient-page-margin',
-    expectedLength: 66422,
-    expectedSha256: '37f63510bdb80c9e8c83cbe537d9cf655e585c94b4aefdead7ae90cb832c6c82',
+    expectedLength: 66733,
+    expectedSha256: 'f9fc4b47784b2abcf14378559cf749e3114b27eb6651f42321880df0359c5f3e',
     dataAttributes: {
       'data-page-mode': 'edge-to-edge',
       'data-surface-mode': 'background',
@@ -146,7 +146,7 @@ function digestHtml(html: string): string {
 }
 
 function assertHtmlIncludes(html: string, expected: string, message: string): void {
-  expect(html.includes(expected)).toBeTruthy();
+  expect(html.includes(expected), message).toBeTruthy();
 }
 
 function asExportResume(resume: ReturnType<typeof getPdfRegressionFixture>): ResumeWithSections {

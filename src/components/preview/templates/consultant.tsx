@@ -30,7 +30,7 @@ export function ConsultantTemplate({ resume }: { resume: Resume }) {
             />
           )}
           <div>
-            <h1 className="text-2xl font-bold" style={{ color: 'var(--theme-primary-color)' }}>{pi.fullName || 'Your Name'}</h1>
+            <div data-resume-h1 className="text-2xl font-bold" style={{ color: 'var(--theme-primary-color)' }}>{pi.fullName || 'Your Name'}</div>
             {pi.jobTitle && <p className="mt-0.5 text-sm font-medium" style={{ color: BLUE_600 }}>{pi.jobTitle}</p>}
           </div>
         </div>

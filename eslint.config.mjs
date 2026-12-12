@@ -32,6 +32,12 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  {
+    files: ["**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
   // Test fixtures intentionally poke malformed shapes through public APIs;
   // `any` there documents "arbitrary input", not a missing type.
   {

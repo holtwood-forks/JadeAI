@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useAuth } from './use-auth';
 import { createPdfSnapshot } from '@/lib/pdf/snapshot';
+import { createPdfSnapshotKey } from '@/lib/pdf/snapshot-key';
 import { requestResumePdf } from '@/lib/pdf/request-resume-pdf';
 import type { PdfLayout } from '@/lib/pdf/layout';
 import type { Resume } from '@/types/resume';
@@ -14,16 +16,22 @@ import type { Resume } from '@/types/resume';
  * a render; only an explicit export call does.
  */
 export function usePdfExport(resume: Resume | null) {
+  const { user } = useAuth();
+  const identityKey = user?.id ?? null;
   const [isExporting, setIsExporting] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const resumeId = resume?.id;
+  const resumeSnapshotKey = useMemo(
+    () => (resume ? createPdfSnapshotKey(resume) : null),
+    [resume]
+  );
 
-  // Abort only when the exported resume identity changes. Depending on the
-  // resume object itself would cancel an export when save() replaces the
-  // object after its own successful PUT.
+  // Abort when the exported resume identity, authenticated identity, or the
+  // export-relevant draft changes. Depending on object identity would cancel
+  // an export when save() replaces the object after its own successful PUT.
   useEffect(() => () => {
     pending.current?.abort();
-  }, [resumeId]);
+  }, [resumeId, identityKey, resumeSnapshotKey]);
 
   const exportPdf = useCallback(
     async (filename: string, layout: PdfLayout, beforeExport?: () => Promise<void>) => {

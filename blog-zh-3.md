@@ -1,17 +1,17 @@
 # JadeAI 出桌面客户端了：macOS / Windows，下载即用
 
-> 下载：https://github.com/twwch/JadeAI/releases/latest
-> GitHub：https://github.com/twwch/JadeAI ｜ 官网：https://jadeai.cturing.cn/zh
+> 下载：https://github.com/build-workbench/JadeAI/releases/latest
+> GitHub：https://github.com/build-workbench/JadeAI ｜ 项目主页：https://build-workbench.github.io/JadeAI/
 
 JadeAI 现在有桌面客户端了。不用装 Docker、不用配数据库、不用注册账号，下载装上双击就能写简历。
 
-功能和网页版**完全一样**——50 套模板、拖拽编辑、AI 对话优化、语法检查、JD 匹配、职业照生成、模拟面试、多格式导出，一个没少。区别只是服务跑在你自己电脑上，简历存在本机，AI 用你自己的 Key。
+核心简历能力与网页版一致——50 套模板、拖拽编辑、AI 对话优化、语法检查、JD 匹配、职业照生成、模拟面试、多格式导出都在。区别只是服务跑在你自己电脑上，简历存在本机，AI 用你自己的 Key；桌面端固定为单机 SQLite，不提供 PostgreSQL 与多账号部署形态。
 
 ---
 
 ## 下载
 
-去 **[Releases 页面](https://github.com/twwch/JadeAI/releases/latest)** 挑对应你系统的包：
+去 **[Releases 页面](https://github.com/build-workbench/JadeAI/releases/latest)** 挑对应你系统的包：
 
 | 你的电脑 | 下载哪个 |
 |---|---|
@@ -64,23 +64,25 @@ xattr -dr com.apple.quarantine /Applications/JadeAI.app
 
 启动时会检查新版本，有的话右下角出现一个小提示条（不挡操作）。点「立即下载」自动下好对应你机器架构的安装包，覆盖安装即可，**数据不受影响**。
 
-这是客户端唯一的对外请求。不想要的话，在上面那个目录的 `jade-settings.json` 里加一行 `"updateCheckEnabled": false`，重启生效。
+更新检查是客户端启动时唯一自动发出的对外请求。不想要的话，在上面那个目录的 `jade-settings.json` 里加一行 `"updateCheckEnabled": false`，重启生效。AI 功能只在你配置并主动使用时访问对应模型服务；PDF 导出优先调用本机已安装的 Chrome、Edge 或 Chromium，找不到可用浏览器时可以使用打印回退。
 
 ---
 
 ## 网页版没变
 
-需要多人共用、部署到服务器、用 PostgreSQL，还是用 Docker：
+需要多人共用、部署到服务器、用 PostgreSQL，还是用 Docker。这个 fork 不预设公共 Docker 镜像命名空间，直接用仓库自带 Dockerfile 构建：
 
 ```bash
-docker run -d -p 3000:3000 \
-  -e AUTH_SECRET=$(openssl rand -base64 32) \
-  -v jadeai-data:/app/data \
-  twwch/jadeai:latest
+git clone https://github.com/build-workbench/JadeAI.git
+cd JadeAI
+mkdir -p data
+cp .env.example .env.local
+# 编辑 .env.local，至少修改 AUTH_SECRET
+docker compose up -d --build
 ```
 
 自己一个人写简历，用客户端更省事。
 
 ---
 
-项目完全开源，Apache 2.0，全部功能免费。觉得有用欢迎点个 Star：**https://github.com/twwch/JadeAI**
+项目完全开源，Apache 2.0，全部功能免费。觉得有用欢迎点个 Star：**https://github.com/build-workbench/JadeAI**

@@ -8,22 +8,36 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 
 ### 修复
 
+- SEO：50 套简历模板不再输出重复姓名 `<h1>`，改用 `data-resume-h1` 并同步接入主题字号、颜色与深色背景反白规则，避免为搜索引擎语义牺牲主题定制能力。
+- 编辑器/预览页：吸收上游加载失败重试、请求中止与错误展示改进；PDF 导出在简历或用户身份变化时取消，但保存成功后的对象引用变化不再误取消导出。
+- 桌面端单元测试不再在 plain-Node 环境触发 Electron 二进制下载；`build:electron` 只在开发启动桌面端时才解析/下载 Electron 运行时。
 - 简历接口：create/update 校验模板名合法性，无效值返回 400，不再静默存库后按 classic 渲染。
+- 模板库/模板详情：示例简历不再用全局黑/蓝显式覆盖模板默认身份色，预览会展示各模板自身的主题默认色。
+- 模板库/模板详情：「使用模板」按钮等待浏览器指纹就绪，并让 50 个卡片共享同一次指纹计算，避免首次访问快速点击时创建失败或触发数十次重复 FingerprintJS 计算。
+- 桌面端：Electron 子进程显式以 `AUTH_ENABLED=false` 启动，避免开发者 shell 中继承的 OAuth 配置与桌面单用户模式冲突。
 
 ### 变更
 
+- 上游同步：合并 upstream/main `02388ed`（v0.8.2 后），保留 fork 的 PDF 快照/分页、保存串行化、版本历史、主题化模板、Docker 部署与 runtime config 体系。
+- 站点身份：SEO 仓库链接改为 `PUBLIC_GITHUB_REPO`（默认 `build-workbench/JadeAI`），站点地址改为 `PUBLIC_SITE_URL` env 驱动；移除上游百度验证文件与旧 IndexNow key，改用 fork 独立 key。
+- `sitemap.xml`、`robots.txt`、`manifest.webmanifest` 与 OpenGraph 图改为运行时生成，避免 standalone/Docker 镜像固化构建机环境；`FEATURE_RECRUIT=false` 时不再向搜索引擎公开 `/recruit`。
 - 工具链：CI 与 Docker 镜像的 Node 版本对齐至 24（与本地一致，消除「本地过 CI 挂」的版本偏差）。
-- 工具链：`next.config` 的 standalone 输出改为仅 Docker 构建启用（`NEXT_OUTPUT=standalone`），本地 `next start` 不再输出不兼容警告。
+- 工具链：`next.config` 的 standalone 输出改为由 `NEXT_OUTPUT=standalone` 显式启用（Docker、`build:standalone` 与桌面构建设置），普通 `next build && next start` 不再输出不兼容警告。
 - 工具链：ESLint 对测试文件降级 `no-explicit-any`（测试 fixture 的 `any` 表达「任意输入」语义），警告数 161→124。
 
 ### 新增
 
+- SEO 增长面：同步上游 50 个模板详情页、双语博客、FAQ 结构化数据、隐私/条款页、OpenGraph 图、manifest、sitemap/robots 与 IndexNow 提交脚本；模板库保留 fork 的客户端交互与懒加载。
+- 桌面客户端：恢复 macOS（Apple Silicon/Intel）与 Windows Electron 客户端，包含内嵌 Next 服务、本机 SQLite 数据目录、启动错误重试、应用内版本提示与安装包下载；Release workflow 面向 `build-workbench/JadeAI` 构建三平台安装包。
+- 桌面/构建脚本：新增跨平台 `build:standalone` 与 `build:desktop` Node 驱动，兼容 Windows 与仅有 Corepack 的环境；桌面 PDF 导出优先使用本机 Chrome/Edge/Chromium，失败时可打印回退。
 - 防回归网：主题覆盖回归测试（字面色标题模板集合不得超出文档化保留清单，有意保留需同步测试与矩阵文档）；首屏 JS 预算断言接入 CI（模板库 ≤1150KB / 编辑器 ≤2100KB / 落地页 ≤1100KB）。
 - PDF 冒烟扩面：50 套模板逐套真实渲染 A4 PDF 并断言合法性、页数上限与哨兵文本可提取（此前仅 ~7 套有真实浏览器验证）。
 - 性能：AI 悬浮球引入链（AI SDK + zod + react-markdown 栈，约 630KB）改为按需加载，编辑器页首屏 JS 1870→1240 KB（-34%）；点击悬浮球时才拉取对话所需 chunk。
 
 ### 安全
 
+- 桌面端拦截 `window.open` 与跨源窗口导航，只允许 http/https 交给系统浏览器，防止 Markdown/外链把 Electron 主窗口导航到远程站点或触发自定义 scheme。
+- 预览页与公开分享页补充 `noindex/nofollow` metadata，避免私有预览或 capability URL 被搜索引擎收录。
 - 全部 API 路由补齐请求体上限（8 KiB–8 MiB），超限直接返回 413；此前仅简历、分享与用户等 8 个路由有上限。新增防回归测试：任何 `route.ts` 直接调用 `request.json()` 都会失败。
 - 新增 `readJsonBodyOrResponse`，让没有 try/catch 的处理器也能返回 413/400，而不是把超限请求落到 500。
 

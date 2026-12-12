@@ -1,26 +1,64 @@
 import type { Metadata } from 'next';
+import { getLocale } from 'next-intl/server';
+import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 import { getEmbeddedFontFacesCss } from '@/lib/font-stacks';
 
-const appName = process.env.APP_NAME || 'JadeAI';
-const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://holtwood-forks.github.io/JadeAI').replace(/\/$/, '');
+const verificationOther: Record<string, string> = {};
+if (process.env.BING_SITE_VERIFICATION) {
+  verificationOther['msvalidate.01'] = process.env.BING_SITE_VERIFICATION;
+}
+if (process.env.BAIDU_SITE_VERIFICATION) {
+  verificationOther['baidu-site-verification'] = process.env.BAIDU_SITE_VERIFICATION;
+}
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: `${appName} - AI Resume Builder`,
-  description: 'AI-powered intelligent resume builder with drag-and-drop editor',
+  metadataBase: new URL(SITE_URL),
+  title: `${SITE_NAME} - Free Open-Source AI Resume Builder`,
+  description:
+    'Free open-source AI resume builder with 50+ ATS-friendly templates, drag-and-drop editor, JD match analyzer, AI mock interviews, and watermark-free PDF/DOCX export.',
+  applicationName: SITE_NAME,
   icons: {
     icon: '/favicon.svg',
+    apple: '/logo-icon.svg',
   },
+  ...(process.env.GOOGLE_SITE_VERIFICATION || Object.keys(verificationOther).length > 0
+    ? {
+        verification: {
+          ...(process.env.GOOGLE_SITE_VERIFICATION
+            ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+            : {}),
+          ...(Object.keys(verificationOther).length > 0
+            ? { other: verificationOther }
+            : {}),
+        },
+      }
+    : {}),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  let lang = 'zh-CN';
+  let contentLang = 'zh-cn';
+  try {
+    const locale = await getLocale();
+    if (locale === 'en') {
+      lang = 'en';
+      contentLang = 'en-us';
+    }
+  } catch {
+    lang = 'zh-CN';
+    contentLang = 'zh-cn';
+  }
+
   return (
-    <html suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
+      <head>
+        <meta httpEquiv="content-language" content={contentLang} />
+      </head>
       <body className="font-sans antialiased">
         <script
           dangerouslySetInnerHTML={{

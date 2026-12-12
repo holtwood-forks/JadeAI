@@ -36,6 +36,12 @@ function formatStars(n: number): string {
   return n.toLocaleString('en-US');
 }
 
+type NavItem = {
+  href: string;
+  label: string;
+  anchor?: boolean;
+};
+
 export function LandingHeader() {
   const t = useTranslations('landing.header');
   const [scrolled, setScrolled] = useState(false);
@@ -53,6 +59,18 @@ export function LandingHeader() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  const navItems: NavItem[] = [
+    { href: '#features', label: t('features'), anchor: true },
+    { href: '/templates', label: t('templates') },
+    { href: '/interview', label: t('interview') },
+    { href: '/linkedin-photo', label: t('linkedinPhoto') },
+    ...(recruitEnabled ? [{ href: '/recruit', label: t('recruit') }] : []),
+    { href: '/blog', label: t('blog') },
+  ];
+
+  const desktopLinkClass = 'rounded-md px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100';
+  const mobileLinkClass = 'rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 transition-colors hover:bg-brand-muted hover:text-brand dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand';
+
   return (
     <header
       className={`sticky top-0 z-50 w-full border-b transition-all duration-300 ${
@@ -66,33 +84,18 @@ export function LandingHeader() {
           <Link href="/" className="flex items-center gap-2">
             <Image src="/logo.svg" alt="JadeAI" width={120} height={36} priority className="h-auto w-auto" />
           </Link>
-          <nav className="hidden items-center gap-1 md:flex">
-            {[
-              { href: '#features', label: t('features') },
-              { href: '#templates', label: t('templates') },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-              >
-                {item.label}
-              </a>
+          <nav className="hidden items-center gap-1 lg:flex">
+            {navItems.map((item) => (
+              item.anchor ? (
+                <a key={item.href} href={item.href} className={desktopLinkClass}>
+                  {item.label}
+                </a>
+              ) : (
+                <Link key={item.href} href={item.href} className={desktopLinkClass}>
+                  {item.label}
+                </Link>
+              )
             ))}
-            <Link
-              href="/interview"
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              {t('interview')}
-            </Link>
-            {recruitEnabled && (
-              <Link
-                href="/recruit"
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-              >
-                {t('recruit')}
-              </Link>
-            )}
           </nav>
         </div>
 
@@ -122,7 +125,7 @@ export function LandingHeader() {
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden">
+              <Button variant="ghost" size="icon" className="lg:hidden">
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
@@ -133,35 +136,27 @@ export function LandingHeader() {
                   <Image src="/logo.svg" alt="JadeAI" width={104} height={32} className="h-auto w-auto" />
                 </div>
                 <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
-                  {[
-                    { href: '#features', label: t('features') },
-                    { href: '#templates', label: t('templates') },
-                  ].map((item) => (
-                    <a
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 transition-colors hover:bg-brand-muted hover:text-brand dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand"
-                    >
-                      {item.label}
-                    </a>
+                  {navItems.map((item) => (
+                    item.anchor ? (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        className={mobileLinkClass}
+                      >
+                        {item.label}
+                      </a>
+                    ) : (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        className={mobileLinkClass}
+                      >
+                        {item.label}
+                      </Link>
+                    )
                   ))}
-                  <Link
-                    href="/interview"
-                    onClick={() => setOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 transition-colors hover:bg-brand-muted hover:text-brand dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand"
-                  >
-                    {t('interview')}
-                  </Link>
-                  {recruitEnabled && (
-                    <Link
-                      href="/recruit"
-                      onClick={() => setOpen(false)}
-                      className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 transition-colors hover:bg-brand-muted hover:text-brand dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand"
-                    >
-                      {t('recruit')}
-                    </Link>
-                  )}
                 </nav>
                 <div className="border-t border-zinc-100 p-4 dark:border-zinc-900">
                   <a

@@ -28,10 +28,10 @@ describe('getShareUrl', () => {
   });
 
   it('keeps a path prefix from PUBLIC_SITE_URL', () => {
-    vi.stubEnv('PUBLIC_SITE_URL', 'https://holtwood-forks.github.io/JadeAI/');
+    vi.stubEnv('PUBLIC_SITE_URL', 'https://resume.example.com/jade/');
     vi.stubEnv('TRUST_PROXY', '');
     expect(getShareUrl('abc123', request())).toBe(
-      'https://holtwood-forks.github.io/JadeAI/share/abc123',
+      'https://resume.example.com/jade/share/abc123',
     );
   });
 

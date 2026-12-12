@@ -6,6 +6,7 @@ import type { AIProvider } from '@/lib/ai/shared';
 
 interface RuntimeConfig {
   authEnabled: boolean;
+  desktop: boolean;
 
   githubRepo: string;
   siteUrl: string;
@@ -19,11 +20,12 @@ interface RuntimeConfig {
 }
 
 
-const DEFAULT_GITHUB_REPO = 'holtwood-forks/JadeAI';
-const DEFAULT_SITE_URL = 'https://lessup.github.io/JadeAI';
+const DEFAULT_GITHUB_REPO = 'build-workbench/JadeAI';
+const DEFAULT_SITE_URL = 'http://localhost:3000';
 
 const RuntimeConfigContext = createContext<RuntimeConfig>({
   authEnabled: false,
+  desktop: false,
   githubRepo: DEFAULT_GITHUB_REPO,
   siteUrl: DEFAULT_SITE_URL,
   aiServerConfigured: false,
@@ -37,6 +39,7 @@ const RuntimeConfigContext = createContext<RuntimeConfig>({
 export function RuntimeConfigProvider({
   children,
   authEnabled,
+  desktop,
 
   githubRepo,
   siteUrl,
@@ -50,6 +53,7 @@ export function RuntimeConfigProvider({
 }: {
   children: React.ReactNode;
   authEnabled: boolean;
+  desktop: boolean;
 
   githubRepo: string;
   siteUrl: string;
@@ -77,6 +81,7 @@ export function RuntimeConfigProvider({
     <RuntimeConfigContext.Provider
       value={{
         authEnabled,
+        desktop,
         githubRepo,
         siteUrl,
         aiServerConfigured,

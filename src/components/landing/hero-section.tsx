@@ -13,11 +13,11 @@ export function HeroSection() {
       {/* Background effects */}
       <div
         className="absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full opacity-20 blur-[100px] dark:opacity-10"
-        style={{ background: 'radial-gradient(circle, #ec4899, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, var(--brand), transparent 70%)' }}
       />
       <div
         className="absolute -bottom-40 -left-40 h-[400px] w-[400px] rounded-full opacity-15 blur-[100px] dark:opacity-10"
-        style={{ background: 'radial-gradient(circle, #f472b6, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, var(--brand-hover), transparent 70%)' }}
       />
       <div
         className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"

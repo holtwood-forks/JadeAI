@@ -29,8 +29,7 @@ ARCHITECTURE.md
 FEATURE-IDEAS.md
 README.md
 README.zh-CN.md
-blog-zh.md
-blog-zh-2.md
+blog-zh*.md
 docker_run_local.sh
 docker_publish.sh
 *.log

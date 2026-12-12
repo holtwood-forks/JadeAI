@@ -36,6 +36,10 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          # The quality job never launches or packages Electron; its tests mock
+          # the module, so skip the otherwise unused ~100MB runtime download.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
       - name: Lint
         run: pnpm lint

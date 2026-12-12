@@ -65,8 +65,10 @@ ARG https_proxy
 ARG no_proxy
 # 显式固定 npm 镜像源：base 阶段的 ENV 在该阶段不总是生效（实测 pnpm fetch
 # 会直连 registry.npmjs.org 走代理，国内网络下超时失败），这里重复声明。
+# Web 镜像不运行 Electron；避免 postinstall 白下载约 100MB 桌面运行时。
 ENV NPM_CONFIG_REGISTRY=https://registry.npmmirror.com \
-    COREPACK_NPM_REGISTRY=https://registry.npmmirror.com
+    COREPACK_NPM_REGISTRY=https://registry.npmmirror.com \
+    ELECTRON_SKIP_BINARY_DOWNLOAD=1
 WORKDIR /app
 RUN set -eux; \
     proxy_http="${HTTP_PROXY:-${http_proxy:-}}"; \
@@ -144,8 +146,8 @@ LABEL org.opencontainers.image.title="JadeAI" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.source="https://github.com/holtwood-forks/JadeAI" \
-      org.opencontainers.image.url="https://github.com/holtwood-forks/JadeAI" \
+      org.opencontainers.image.source="https://github.com/build-workbench/JadeAI" \
+      org.opencontainers.image.url="https://github.com/build-workbench/JadeAI" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 # Install Chromium, fonts, and tini for PDF export.
@@ -159,8 +161,8 @@ LABEL org.opencontainers.image.title="JadeAI" \
 # fills, at which point Chromium can no longer fork and every export fails until
 # a restart clears the table (issue #95).
 #
-# Measured on twwch/jadeai:latest: 5 exports left 20 zombies, all state Z with
-# PPID 1. The same 5 exports under `docker run --init` left zero.
+# Measured on the pre-fork upstream image: 5 exports left 20 zombies, all state
+# Z with PPID 1. The same 5 exports under `docker run --init` left zero.
 RUN set -eux; \
     proxy_http="${HTTP_PROXY:-${http_proxy:-}}"; \
     proxy_https="${HTTPS_PROXY:-${https_proxy:-}}"; \

@@ -2,21 +2,24 @@
   "name": "jadeai",
   "version": "0.8.0",
   "private": true,
+  "main": "./out/main/index.js",
   "packageManager": "pnpm@11.0.9",
-  "homepage": "https://holtwood-forks.github.io/JadeAI/",
+  "homepage": "https://build-workbench.github.io/JadeAI/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/holtwood-forks/JadeAI.git"
+    "url": "git+https://github.com/build-workbench/JadeAI.git"
   },
   "bugs": {
-    "url": "https://github.com/holtwood-forks/JadeAI/issues"
+    "url": "https://github.com/build-workbench/JadeAI/issues"
   },
   "scripts": {
     "dev": "next dev --turbopack",
     "build:export-css": "tsx scripts/build-export-css.ts",
-    "prebuild": "pnpm build:export-css",
+    "prebuild": "tsx scripts/build-export-css.ts",
     "build": "next build",
-    "build:standalone": "pnpm build:export-css && NEXT_OUTPUT=standalone next build",
+    "dev:desktop": "node scripts/build-electron.mjs --watch",
+    "build:desktop": "node scripts/build-desktop.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
     "docker:build": "BUILD_ONLY=true bash ./docker_run_local.sh",
     "docker:run": "bash ./docker_run_local.sh",
     "docker:smoke": "bash ./scripts/docker-smoke.sh",
@@ -33,7 +36,11 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/lib/db/seed.ts",
-    "db:backup": "tsx scripts/backup-db.ts"
+    "db:backup": "tsx scripts/backup-db.ts",
+    "build:electron": "node scripts/build-electron.mjs",
+    "dist:mac": "node scripts/build-desktop.mjs && electron-builder --config config/electron-builder.config.cjs --mac",
+    "dist:win": "node scripts/build-desktop.mjs && electron-builder --config config/electron-builder.config.cjs --win",
+    "seo:indexnow": "node scripts/submit-indexnow.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.50",
@@ -82,6 +89,8 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.2",
     "drizzle-kit": "^0.31.9",
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",

@@ -6,16 +6,23 @@ const intlMiddleware = createMiddleware(routing);
 
 // Public paths that don't require authentication (relative to locale prefix)
 const PUBLIC_PATHS = [
-  '/',        // Landing page
-  '/login',   // Login page
-  '/share',   // Public share links
+  '/',               // Landing page
+  '/login',          // Login page
+  '/share',          // Public share links
+  '/templates',      // Template gallery & programmatic SEO template detail pages
+  '/blog',           // Bilingual SEO blog
+  '/linkedin-photo', // AI LinkedIn headshot tool (BYOK, works without account)
+  '/privacy',        // Privacy policy
+  '/terms',          // Terms of service
 ];
 
 function isPublicPath(pathname: string): boolean {
   // Strip locale prefix: /zh/dashboard -> /dashboard, /en/ -> /
   const withoutLocale = pathname.replace(/^\/(zh|en)/, '') || '/';
   return PUBLIC_PATHS.some((p) =>
-    p === '/' ? withoutLocale === '/' : withoutLocale.startsWith(p)
+    p === '/'
+      ? withoutLocale === '/'
+      : withoutLocale === p || withoutLocale.startsWith(`${p}/`)
   );
 }
 
