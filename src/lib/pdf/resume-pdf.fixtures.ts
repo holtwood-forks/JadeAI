@@ -5,7 +5,6 @@ export function pdfResumeFixture(template = 'classic', lines = 3): ResumeWithSec
     id: `${type}-fixture`, resumeId: 'pdf-fixture', type, title, content, sortOrder, visible: true,
     createdAt: new Date(0), updatedAt: new Date(0),
   });
-  const avatar = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="140"><rect width="100" height="140" fill="#eab308"/><circle cx="50" cy="40" r="20" fill="#0f766e"/><path d="M15 130V95Q50 65 85 95V130Z" fill="#0f766e"/></svg>`;
   return {
     id: 'pdf-fixture', userId: 'pdf-fixture-user', title: `PDF fixture ${template}`,
     template, language: 'zh', themeConfig: null, isPublic: false, isDefault: false,
@@ -15,7 +14,7 @@ export function pdfResumeFixture(template = 'classic', lines = 3): ResumeWithSec
       section('personal_info', 'Personal info', {
         fullName: 'PDF Test 陈同学', jobTitle: 'Software Engineer', email: 'pdf@example.com',
         phone: '123456789', location: 'Shanghai',
-        avatar: `data:image/svg+xml;base64,${Buffer.from(avatar).toString('base64')}`,
+        avatar: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
       }, 0),
       section('skills', 'Skills', { categories: [{ id: 'skill', name: 'Languages', skills: ['TypeScript', '中文'] }] }, 1),
       section('summary', 'Summary', {

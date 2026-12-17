@@ -15,6 +15,9 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 - 模板库/模板详情：示例简历不再用全局黑/蓝显式覆盖模板默认身份色，预览会展示各模板自身的主题默认色。
 - 模板库/模板详情：「使用模板」按钮等待浏览器指纹就绪，并让 50 个卡片共享同一次指纹计算，避免首次访问快速点击时创建失败或触发数十次重复 FingerprintJS 计算。
 - 桌面端：Electron 子进程显式以 `AUTH_ENABLED=false` 启动，避免开发者 shell 中继承的 OAuth 配置与桌面单用户模式冲突。
+- 编辑器预览与 PDF/HTML 导出统一按当前模板合并主题默认值；导入稀疏主题配置时也不再误用全局默认色覆盖模板身份色。
+- `/linkedin-photo` 页面与接口的公开 BYOK 行为对齐：未登录访客使用自己的 Gemini Key 也可生成，匿名请求改用更严格的 IP 限流。
+- sitemap 静态页面的 `lastmod` 在进程生命周期内保持稳定，不再每次请求都变化。
 
 ### 变更
 
@@ -24,6 +27,8 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 - 工具链：CI 与 Docker 镜像的 Node 版本对齐至 24（与本地一致，消除「本地过 CI 挂」的版本偏差）。
 - 工具链：`next.config` 的 standalone 输出改为由 `NEXT_OUTPUT=standalone` 显式启用（Docker、`build:standalone` 与桌面构建设置），普通 `next build && next start` 不再输出不兼容警告。
 - 工具链：ESLint 对测试文件降级 `no-explicit-any`（测试 fixture 的 `any` 表达「任意输入」语义），警告数 161→124。
+- 模板/博客详情页改为 runtime 首次渲染后 ISR 缓存一小时：保留 `PUBLIC_SITE_URL` 等运行时配置语义，同时消除每个 SEO 爬虫请求都触发完整 SSR 的 `no-store` 行为。
+- 分享体系切换为多分享链接唯一来源：公开端点不再回退读取旧 `resumes.shareToken`，旧单分享管理 API 返回 410，避免链接有效但 UI 不可见、不可撤销。
 
 ### 新增
 
@@ -40,6 +45,9 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 - 预览页与公开分享页补充 `noindex/nofollow` metadata，避免私有预览或 capability URL 被搜索引擎收录。
 - 全部 API 路由补齐请求体上限（8 KiB–8 MiB），超限直接返回 413；此前仅简历、分享与用户等 8 个路由有上限。新增防回归测试：任何 `route.ts` 直接调用 `request.json()` 都会失败。
 - 新增 `readJsonBodyOrResponse`，让没有 try/catch 的处理器也能返回 413/400，而不是把超限请求落到 500。
+- PDF 渲染启用网络请求白名单：仅允许嵌入式 data/blob/about 资源与内置字体（字体由本地文件直接响应），并拒绝外部头像 URL 写入/渲染，关闭服务端 Chromium SSRF 通道。
+- Electron 桌面端 loopback API 增加精确 Host 校验与每次启动轮换的桌面 token；JSON API 同时拒绝 `text/plain` 等 simple-CSRF 可写的 Content-Type。
+- 简历文件上传在 multipart 解析前/解析中强制执行大小硬上限，chunked 或无 `Content-Length` 请求也不能绕过。
 
 ## [v0.8.0] - 2026-10-25
 

@@ -14,6 +14,20 @@ describe('readJsonBody', () => {
     expect(await readJsonBody(jsonRequest('{"title":"x"}'))).toEqual({ title: 'x' });
   });
 
+  it('rejects non-JSON media types before reading the body', async () => {
+    await expect(
+      readJsonBody(jsonRequest('{"title":"x"}', { 'Content-Type': 'text/plain' })),
+    ).rejects.toMatchObject({ status: 415 });
+    await expect(
+      readJsonBody(new Request('http://localhost/api/resume', { method: 'POST', body: '{}' })),
+    ).rejects.toMatchObject({ status: 415 });
+  });
+
+  it('accepts JSON media type parameters and suffix types', async () => {
+    await expect(readJsonBody(jsonRequest('{}', { 'Content-Type': 'application/json; charset=utf-8' }))).resolves.toEqual({});
+    await expect(readJsonBody(jsonRequest('{}', { 'Content-Type': 'application/problem+json' }))).resolves.toEqual({});
+  });
+
   it('rejects an oversized Content-Length before reading', async () => {
     await expect(
       readJsonBody(

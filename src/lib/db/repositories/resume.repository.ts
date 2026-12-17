@@ -1,4 +1,4 @@
-import { eq, desc, sql, and } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 import { db, transaction } from '../index';
 import { resumes, resumeSections } from '../schema';
 import { mergeThemeConfig, type ThemeConfigInput } from '@/lib/resume-theme/theme-config';
@@ -63,13 +63,6 @@ function compactMetadata(metadata: ResumeDraftMetadata = {}) {
   return Object.fromEntries(Object.entries(metadata).filter(([, value]) => value !== undefined));
 }
 
-/**
- * Columns safe to hand back to clients.
- *
- * `shareToken` and `sharePassword` are deliberately absent: a list/detail
- * response is not a share dialog, and the password hash is offline-crackable
- * material. Only the share routes opt in via `findByIdWithShareFields`.
- */
 const resumeClientColumns = {
   id: resumes.id,
   userId: resumes.userId,
@@ -78,22 +71,12 @@ const resumeClientColumns = {
   themeConfig: resumes.themeConfig,
   isDefault: resumes.isDefault,
   language: resumes.language,
-  isPublic: resumes.isPublic,
-  viewCount: resumes.viewCount,
   createdAt: resumes.createdAt,
   updatedAt: resumes.updatedAt,
 };
 
-const resumeShareColumns = {
-  ...resumeClientColumns,
-  shareToken: resumes.shareToken,
-  sharePassword: resumes.sharePassword,
-};
-
-function selectResumeRow(executor: any, includeShareFields: boolean) {
-  return executor
-    .select(includeShareFields ? resumeShareColumns : resumeClientColumns)
-    .from(resumes);
+function selectResumeRow(executor: any) {
+  return executor.select(resumeClientColumns).from(resumes);
 }
 
 function withSections(executor: any, resume: any) {
@@ -109,34 +92,29 @@ function withSections(executor: any, resume: any) {
   );
 }
 
-function findByIdInExecutor(executor: any, id: string, includeShareFields = false) {
+function findByIdInExecutor(executor: any, id: string) {
   return chain(
-    readAll(selectResumeRow(executor, includeShareFields).where(eq(resumes.id, id)).limit(1)),
+    readAll(selectResumeRow(executor).where(eq(resumes.id, id)).limit(1)),
     (resume: any[]) => (resume[0] ? withSections(executor, resume[0]) : null),
   );
 }
 
 function findByIdForUserInExecutor(executor: any, id: string, userId: string) {
   return chain(
-    readAll(selectResumeRow(executor, false).where(and(eq(resumes.id, id), eq(resumes.userId, userId))).limit(1)),
+    readAll(selectResumeRow(executor).where(and(eq(resumes.id, id), eq(resumes.userId, userId))).limit(1)),
     (resume: any[]) => (resume[0] ? withSections(executor, resume[0]) : null),
   );
 }
 
 export const resumeRepository = {
   async findAllByUserId(userId: string) {
-    return selectResumeRow(db, false)
+    return selectResumeRow(db)
       .where(eq(resumes.userId, userId))
       .orderBy(desc(resumes.updatedAt));
   },
 
   async findById(id: string) {
     return findByIdInExecutor(db, id);
-  },
-
-  /** Server-only: needed by the share routes to read/rotate the share secret. */
-  async findByIdWithShareFields(id: string) {
-    return findByIdInExecutor(db, id, true);
   },
 
   async findByIdForUser(id: string, userId: string) {
@@ -239,7 +217,7 @@ export const resumeRepository = {
     const normalizedThemeConfig =
       data.themeConfig === undefined || data.themeConfig === null
         ? undefined
-        : mergeThemeConfig(data.themeConfig);
+        : mergeThemeConfig(data.themeConfig, data.template);
     await db.insert(resumes).values({
       id,
       userId: data.userId,
@@ -252,9 +230,14 @@ export const resumeRepository = {
   },
 
   async update(id: string, data: Partial<{ title: string; template: string; themeConfig: unknown; language: string }>) {
+    let themeConfig: ThemeConfigInput | null | undefined;
+    if (data.themeConfig !== undefined) {
+      const template = data.template ?? (await this.findById(id))?.template;
+      themeConfig = mergeThemeConfig(data.themeConfig as ThemeConfigInput | null, template);
+    }
     const updateData = {
       ...data,
-      ...(data.themeConfig !== undefined ? { themeConfig: mergeThemeConfig(data.themeConfig as ThemeConfigInput | null) } : {}),
+      ...(data.themeConfig !== undefined ? { themeConfig } : {}),
       updatedAt: new Date(),
     };
     await db.update(resumes).set(updateData as any).where(eq(resumes.id, id));
@@ -292,22 +275,6 @@ export const resumeRepository = {
     }
 
     return this.findById(newId);
-  },
-
-  // Share operations
-  async findByShareToken(token: string) {
-    const resume = await db.select().from(resumes).where(eq(resumes.shareToken, token)).limit(1);
-    if (!resume[0]) return null;
-    const sections = await db.select().from(resumeSections).where(eq(resumeSections.resumeId, resume[0].id)).orderBy(resumeSections.sortOrder);
-    return { ...resume[0], sections };
-  },
-
-  async incrementViewCount(id: string) {
-    await db.update(resumes).set({ viewCount: sql`${resumes.viewCount} + 1` } as any).where(eq(resumes.id, id));
-  },
-
-  async updateShareSettings(id: string, settings: { isPublic?: boolean; shareToken?: string | null; sharePassword?: string | null }) {
-    await db.update(resumes).set({ ...settings, updatedAt: new Date() } as any).where(eq(resumes.id, id));
   },
 
   // Section operations

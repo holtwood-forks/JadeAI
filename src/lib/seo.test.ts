@@ -52,6 +52,14 @@ describe('SEO & Programmatic Pages', () => {
     expect(meta.robots).toMatchObject({ index: false, follow: false });
   });
 
+  it('keeps static-page sitemap lastmod stable across requests', () => {
+    const first = sitemap().find((entry) => entry.url.endsWith('/en/templates/ats'))?.lastModified;
+    const second = sitemap().find((entry) => entry.url.endsWith('/en/templates/ats'))?.lastModified;
+
+    expect(first).toBeInstanceOf(Date);
+    expect(second).toBe(first);
+  });
+
   it('includes all core, template, and blog URLs in sitemap', () => {
     const entries = sitemap();
     // 8 core routes * 2 + 50 templates * 2 + 6 blog posts * 2 = 128 URLs

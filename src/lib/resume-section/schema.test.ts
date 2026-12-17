@@ -38,3 +38,13 @@ test('safeNormalizeResumeSectionContent assigns stable ids to imported items', (
   expect(typeof normalized.items[0].id).toBe('string');
   expect(normalized.items[0].id.length > 0).toBeTruthy();
 });
+
+test('safeNormalizeResumeSectionContent strips unsafe avatars without wiping personal info', () => {
+  const normalized = safeNormalizeResumeSectionContent('personal_info', {
+    fullName: 'Keep Me',
+    avatar: 'https://example.com/avatar.png',
+  }) as { fullName?: string; avatar?: string };
+
+  expect(normalized.fullName).toBe('Keep Me');
+  expect(normalized.avatar).toBe('');
+});

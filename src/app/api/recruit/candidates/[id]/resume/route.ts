@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractAIConfig, AIConfigError } from '@/lib/ai/provider';
-import { parseResumeFile, validateResumeFile } from '@/lib/ai/parse-resume';
+import { parseResumeFile, validateResumeFile, MAX_RESUME_MULTIPART_BODY_BYTES } from '@/lib/ai/parse-resume';
 import { recruitRepository } from '@/lib/db/repositories/recruit.repository';
 import { requireOwnedCandidate } from '@/lib/recruit/access';
 import type { ParsedResume } from '@/lib/ai/parse-schema';
 import { checkRateLimit, rateLimitResponse, getRateLimitKey } from '@/lib/rate-limit';
+import { readMultipartFormData } from '@/lib/http/read-multipart-form-data';
+import { RequestBodyError } from '@/lib/http/read-json-body';
 
 /**
  * 把结构化简历压成一段文本，供后续两次 AI 调用当上下文用。
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const rate = checkRateLimit(getRateLimitKey('recruit-resume', access.user, request), { limit: 10, windowMs: 60_000 });
     if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
-    const formData = await request.formData();
+    const formData = await readMultipartFormData(request, { maxBytes: MAX_RESUME_MULTIPART_BODY_BYTES });
     const file = formData.get('file') as File | null;
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
@@ -71,6 +73,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     return NextResponse.json({ candidate });
   } catch (error) {
+    if (error instanceof RequestBodyError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof AIConfigError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }

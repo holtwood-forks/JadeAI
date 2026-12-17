@@ -1,5 +1,6 @@
 
-import { resolveBrowserLaunchPlan, resolveLocalChromeExecutable } from './generate-pdf';
+import { getEmbeddedFontFacesCss } from '@/lib/font-stacks';
+import { isPdfFontAssetPath, resolveBrowserLaunchPlan, resolveLocalChromeExecutable } from './generate-pdf';
 import { test, expect } from 'vitest';
 
 test('resolveLocalChromeExecutable returns the first available local browser', () => {
@@ -40,4 +41,20 @@ test('resolveBrowserLaunchPlan requires explicit permission for runtime Chromium
   expect(() => resolveBrowserLaunchPlan({}, () => false)).toThrow(/ALLOW_CHROMIUM_DOWNLOAD=true/);
 
   expect(resolveBrowserLaunchPlan({ ALLOW_CHROMIUM_DOWNLOAD: 'true' }, () => false)).toEqual({ kind: 'download' });
+});
+
+test('PDF font asset allowlist covers every font URL emitted by font CSS', () => {
+  const css = getEmbeddedFontFacesCss('https://pdf-fonts.test');
+  const urls = Array.from(css.matchAll(/url\('([^']+)'\)/g), match => match[1]);
+
+  expect(urls.length).toBeGreaterThan(0);
+  for (const value of urls) {
+    expect(isPdfFontAssetPath(new URL(value).pathname)).toBe(true);
+  }
+});
+
+test('PDF font asset allowlist rejects non-font and traversal paths', () => {
+  expect(isPdfFontAssetPath('/api/resume')).toBe(false);
+  expect(isPdfFontAssetPath('/fonts/../api/resume')).toBe(false);
+  expect(isPdfFontAssetPath('/fonts/InterVariable.woff2/extra')).toBe(false);
 });

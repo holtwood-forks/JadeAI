@@ -20,13 +20,17 @@ export async function readJsonBody(
   options: { maxBytes?: number } = {},
 ): Promise<unknown> {
   const maxBytes = options.maxBytes ?? MAX_JSON_BODY_BYTES;
-
   const declaredLength = Number(request.headers.get('content-length'));
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     throw new RequestBodyError('Request body too large', 413);
   }
   if (!request.body) {
     throw new RequestBodyError('Request body is required', 400);
+  }
+
+  const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+  if (contentType !== 'application/json' && !contentType?.endsWith('+json')) {
+    throw new RequestBodyError('Content-Type must be application/json', 415);
   }
 
   const reader = request.body.getReader();

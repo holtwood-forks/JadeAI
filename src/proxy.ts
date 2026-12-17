@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
+import { validateDesktopLoopbackHeaders } from './lib/security/desktop-loopback';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -27,6 +28,15 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export default async function proxy(request: NextRequest) {
+  const desktopValidation = validateDesktopLoopbackHeaders(request.headers);
+  if (!desktopValidation.ok) {
+    return NextResponse.json({ error: desktopValidation.error }, { status: desktopValidation.status });
+  }
+
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.next();
+  }
+
   // Always run i18n middleware first
   const response = intlMiddleware(request);
 
@@ -36,7 +46,6 @@ export default async function proxy(request: NextRequest) {
 
   // Skip auth check for public paths and API routes
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith('/api/')) return response;
   if (isPublicPath(pathname)) return response;
 
   // Check for NextAuth session token
@@ -59,6 +68,7 @@ export default async function proxy(request: NextRequest) {
 export const config = {
   // Match locale-less deep links too (/dashboard, /templates, …) so the
   // intlMiddleware can redirect them to the default locale instead of a 404.
-  // Files (paths containing a dot) and framework/api routes are excluded.
-  matcher: ['/', '/((?!api|_next|_vercel|.*\\..*).*)'],
+  // Files (paths containing a dot) and framework routes are excluded; API
+  // routes are matched separately so the desktop loopback guard covers them.
+  matcher: ['/', '/api/:path*', '/((?!api|_next|_vercel|.*\\..*).*)'],
 };

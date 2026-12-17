@@ -1,6 +1,7 @@
 import { accessSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
-import puppeteer, { type Browser, type Page } from 'puppeteer-core';
+import puppeteer, { type Browser, type HTTPRequest, type Page } from 'puppeteer-core';
 
 import type { PdfLayout } from './layout';
 import { resolvePdfBrowserIdleMs } from './resource-policy';
@@ -42,6 +43,85 @@ type ChromiumEnv = Partial<Record<'ALLOW_CHROMIUM_DOWNLOAD' | 'CHROME_PATH' | 'V
 type BrowserLaunchPlan =
   | { kind: 'local'; executablePath: string; args?: string[] }
   | { kind: 'download' };
+
+const PDF_FONT_ASSETS: Record<string, { file: string; contentType: string }> = {
+  '/fonts/InterVariable.woff2': { file: 'fonts/InterVariable.woff2', contentType: 'font/woff2' },
+  '/fonts/custom/code-new-roman/CodeNewRomanNerdFontMono-Regular.otf': { file: 'fonts/custom/code-new-roman/CodeNewRomanNerdFontMono-Regular.otf', contentType: 'font/otf' },
+  '/fonts/custom/code-new-roman/CodeNewRomanNerdFontMono-Bold.otf': { file: 'fonts/custom/code-new-roman/CodeNewRomanNerdFontMono-Bold.otf', contentType: 'font/otf' },
+  '/fonts/custom/code-new-roman/CodeNewRomanNerdFontMono-Italic.otf': { file: 'fonts/custom/code-new-roman/CodeNewRomanNerdFontMono-Italic.otf', contentType: 'font/otf' },
+  '/fonts/custom/resource-han-rounded-cn/ResourceHanRoundedCN-Regular.ttf': { file: 'fonts/custom/resource-han-rounded-cn/ResourceHanRoundedCN-Regular.ttf', contentType: 'font/ttf' },
+  '/fonts/custom/resource-han-rounded-cn/ResourceHanRoundedCN-Bold.ttf': { file: 'fonts/custom/resource-han-rounded-cn/ResourceHanRoundedCN-Bold.ttf', contentType: 'font/ttf' },
+  '/fonts/NotoSansSC-Regular.otf': { file: 'fonts/NotoSansSC-Regular.otf', contentType: 'font/otf' },
+  '/fonts/NotoSansSC-Bold.otf': { file: 'fonts/NotoSansSC-Bold.otf', contentType: 'font/otf' },
+};
+
+export function isPdfFontAssetPath(pathname: string): boolean {
+  return pathname in PDF_FONT_ASSETS;
+}
+
+const pdfFontBodyCache = new Map<string, Promise<Buffer>>();
+
+function loadPdfFontBody(pathname: string): Promise<Buffer> {
+  const asset = PDF_FONT_ASSETS[pathname];
+  if (!asset) return Promise.reject(new Error(`Unsupported PDF font asset: ${pathname}`));
+  let body = pdfFontBodyCache.get(pathname);
+  if (!body) {
+    body = readFile(join(process.cwd(), 'public', asset.file)).catch((error) => {
+      pdfFontBodyCache.delete(pathname);
+      throw error;
+    });
+    pdfFontBodyCache.set(pathname, body);
+  }
+  return body;
+}
+
+function abortPdfRequest(request: HTTPRequest): void {
+  void request.abort().catch(() => {});
+}
+
+function handlePdfNetworkRequest(request: HTTPRequest): void {
+  const rawUrl = request.url();
+  if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:') || rawUrl.startsWith('about:')) {
+    void request.continue().catch(() => {});
+    return;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    abortPdfRequest(request);
+    return;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    abortPdfRequest(request);
+    return;
+  }
+
+  const asset = PDF_FONT_ASSETS[url.pathname];
+  if (!asset) {
+    abortPdfRequest(request);
+    return;
+  }
+
+  void loadPdfFontBody(url.pathname)
+    .then((body) => request.respond({
+      status: 200,
+      contentType: asset.contentType,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+        'Cache-Control': 'no-store',
+      },
+      body,
+    }))
+    .catch(() => abortPdfRequest(request));
+}
+
+async function installPdfNetworkPolicy(page: Page): Promise<void> {
+  await page.setRequestInterception(true);
+  page.on('request', handlePdfNetworkRequest);
+}
 
 interface PdfOptions {
   fitOnePage?: boolean;
@@ -351,6 +431,7 @@ async function renderContinuousPage(browser: Browser, html: string): Promise<Buf
     await page.setViewport({ width: Math.ceil(CONTINUOUS_WIDTH_PX), height: A4_HEIGHT_PX });
     // Measure using the same media and fixed CSS width as the final PDF.
     await page.emulateMediaType('print');
+    await installPdfNetworkPolicy(page);
     await page.setContent(html, { waitUntil: 'load', timeout: CONTINUOUS_RESOURCE_TIMEOUT_MS });
     await page.waitForFunction(
       () =>
@@ -440,6 +521,7 @@ async function renderA4Page(
 
     await page.setViewport({ width: A4_WIDTH_PX, height: A4_HEIGHT_PX });
     await page.emulateMediaType('print');
+    await installPdfNetworkPolicy(page);
     await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 15_000 });
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(

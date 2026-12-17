@@ -81,7 +81,7 @@ const templateMap: Record<string, React.ComponentType<{ resume: Resume }>> = {
 export function ResumePreview({ resume }: ResumePreviewProps) {
   const Template = templateMap[resume.template] || templateMap.classic;
   const scopeId = useId();
-  const theme = mergeThemeConfig(resume.themeConfig);
+  const theme = mergeThemeConfig(resume.themeConfig, resume.template);
 
   // Defensive: ensure resume.sections is always an array (AI may return invalid/empty data)
   const safeResume = normalizeWorkExperienceMetadataForDisplay(

@@ -73,6 +73,8 @@ export async function isLoopbackPortBindable(port: number): Promise<boolean> {
  * The exact digits are arbitrary — the requirement is only "fixed, in that
  * band, not somebody else's default".
  */
+export const DESKTOP_API_TOKEN_HEADER = 'x-jade-desktop-token';
+
 export const PREFERRED_SERVER_PORT = 30567;
 
 /** How many ports after the preferred one to try before giving up on a fixed number. */
@@ -160,6 +162,7 @@ export interface HealthDeps {
 export interface HealthOptions {
   timeoutMs: number;
   intervalMs: number;
+  headers?: Record<string, string>;
 }
 
 export async function waitForHealthy(
@@ -170,7 +173,7 @@ export async function waitForHealthy(
   const deadline = deps.now() + options.timeoutMs;
   for (;;) {
     try {
-      const response = await deps.fetch(url);
+      const response = await deps.fetch(url, { headers: options.headers ?? {} });
       if (response.ok) return;
     } catch {
       // Connection refused while the server is still booting — keep polling.
@@ -193,6 +196,7 @@ export interface StartOptions {
    * first launch. See resolveServerPort.
    */
   preferredPort: number | null;
+  apiToken: string;
   /** Called if the child exits before stop() was requested. */
   onUnexpectedExit: (code: number | null, signal: NodeJS.Signals | null) => void;
 }
@@ -348,6 +352,7 @@ export class NextServerHost {
         AUTH_SECRET: process.env.AUTH_SECRET ?? randomUUID(),
         SQLITE_PATH: options.databaseFile,
         JADE_MIGRATIONS_DIR: options.migrationsDir,
+        JADE_DESKTOP_TOKEN: options.apiToken,
         PORT: String(port),
         HOSTNAME: '127.0.0.1',
       },
@@ -387,7 +392,11 @@ export class NextServerHost {
           sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
           now: () => Date.now(),
         },
-        { timeoutMs: READINESS_TIMEOUT_MS, intervalMs: READINESS_INTERVAL_MS },
+        {
+          timeoutMs: READINESS_TIMEOUT_MS,
+          intervalMs: READINESS_INTERVAL_MS,
+          headers: { [DESKTOP_API_TOKEN_HEADER]: options.apiToken },
+        },
       );
     } catch (error) {
       // The child spawned but never became healthy. Without this, `this.child`

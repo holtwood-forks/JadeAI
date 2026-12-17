@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { extractAIConfig, AIConfigError } from '@/lib/ai/provider';
 import { resolveUser, getUserIdFromRequest } from '@/lib/auth/helpers';
 import { resumeRepository } from '@/lib/db/repositories/resume.repository';
-import { parseResumeFile, validateResumeFile, ResumeParseError } from '@/lib/ai/parse-resume';
+import { parseResumeFile, validateResumeFile, ResumeParseError, MAX_RESUME_MULTIPART_BODY_BYTES } from '@/lib/ai/parse-resume';
 import type { ParsedResume } from '@/lib/ai/parse-schema';
 import { checkRateLimit, rateLimitResponse, getRateLimitKey } from '@/lib/rate-limit';
+import { readMultipartFormData } from '@/lib/http/read-multipart-form-data';
+import { RequestBodyError } from '@/lib/http/read-json-body';
 
 
 export async function POST(request: NextRequest) {
@@ -18,7 +20,7 @@ export async function POST(request: NextRequest) {
     const rate = checkRateLimit(getRateLimitKey('resume-parse', user, request), { limit: 10, windowMs: 60_000 });
     if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
-    const formData = await request.formData();
+    const formData = await readMultipartFormData(request, { maxBytes: MAX_RESUME_MULTIPART_BODY_BYTES });
     const file = formData.get('file') as File | null;
     const template = (formData.get('template') as string) || 'classic';
     const language = (formData.get('language') as string) || 'zh';
@@ -62,6 +64,9 @@ export async function POST(request: NextRequest) {
     const fullResume = await resumeRepository.findById(resume.id);
     return NextResponse.json(fullResume, { status: 201 });
   } catch (error) {
+    if (error instanceof RequestBodyError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof AIConfigError) {
       return NextResponse.json({ error: error.message }, { status: 401 });
     }

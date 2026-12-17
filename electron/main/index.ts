@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, nativeImage, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeImage, session, shell } from 'electron';
 import {
   getAppRoot,
   getAssetRoot,
@@ -7,6 +8,7 @@ import {
   resolveResourceFile,
 } from './app-paths';
 import { getDatabaseFile, getSettingsFile, initDataPath } from './data-path';
+import { installDesktopApiTokenInjection, type DesktopApiTokenInjection } from './desktop-api-token';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerUpdateIpc, UpdateCoordinator } from './ipc/update';
 import { NextServerHost, type ServerMode } from './next-server-host';
@@ -21,6 +23,7 @@ const isDevelopment = !app.isPackaged;
 const serverMode: ServerMode = isDevelopment ? 'development' : 'production';
 
 const serverHost = new NextServerHost();
+let desktopApiTokenInjection: DesktopApiTokenInjection | null = null;
 let settings: SettingsStore;
 let updates: UpdateCoordinator;
 let mainWindow: BrowserWindow | null = null;
@@ -170,6 +173,9 @@ async function bootServerInto(window: BrowserWindow): Promise<void> {
   window.show();
 
   try {
+    const desktopApiToken = randomUUID();
+    desktopApiTokenInjection?.setToken(desktopApiToken);
+    desktopApiTokenInjection?.setTrustedOrigin(null);
     const running = await serverHost.start({
       mode: serverMode,
       paths: {
@@ -180,6 +186,7 @@ async function bootServerInto(window: BrowserWindow): Promise<void> {
       databaseFile: getDatabaseFile(),
       migrationsDir: resolveMigrationsDirectory(),
       preferredPort: settings.get().serverPort,
+      apiToken: desktopApiToken,
       onUnexpectedExit: (code, signal) => {
         if (generation !== bootGeneration) return;
         console.error(`[next] server exited unexpectedly (code=${code} signal=${signal})`);
@@ -199,6 +206,7 @@ async function bootServerInto(window: BrowserWindow): Promise<void> {
     if (running.port !== settings.get().serverPort) {
       settings.patch({ serverPort: running.port });
     }
+    desktopApiTokenInjection?.setTrustedOrigin(running.origin);
     const { locale } = settings.get();
     // Open the workspace, not the marketing homepage. `/${locale}` is the
     // landing page — a hero, a GitHub star button, and a nav that only lists
@@ -297,6 +305,7 @@ app.whenReady().then(async () => {
       app.dock?.setIcon(dockIcon);
     }
   }
+  desktopApiTokenInjection = installDesktopApiTokenInjection(session.defaultSession, randomUUID());
   settings = new SettingsStore(getSettingsFile());
   registerSettingsIpc(settings);
   updates = new UpdateCoordinator(settings, app.getPath('downloads'));

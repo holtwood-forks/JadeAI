@@ -28,7 +28,8 @@ import { Button } from '@/components/ui/button';
 import { ResumePreview } from '@/components/preview/resume-preview';
 import { UseTemplateButton } from '@/components/templates/use-template-button';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

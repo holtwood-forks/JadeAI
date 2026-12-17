@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJsonBodyOrResponse } from '@/lib/http/read-json-body';
 import { resolveCurrentUser } from '@/lib/auth/helpers';
-import { checkRateLimit, rateLimitResponse, getRateLimitKey } from '@/lib/rate-limit';
+import { checkRateLimit, rateLimitResponse, getRateLimitKey, getClientIp } from '@/lib/rate-limit';
 
 export const maxDuration = 60;
 
@@ -11,9 +11,10 @@ const GEMINI_ENDPOINT =
 export async function POST(request: NextRequest) {
   try {
     const currentUser = await resolveCurrentUser({ request });
-    if (!currentUser) return new Response('Unauthorized', { status: 401 });
-
-    const rate = checkRateLimit(getRateLimitKey('linkedin-photo', currentUser.user, request), { limit: 10, windowMs: 60_000 });
+    const rateKey = currentUser
+      ? getRateLimitKey('linkedin-photo', currentUser.user, request)
+      : `linkedin-photo:anonymous:${getClientIp(request)}`;
+    const rate = checkRateLimit(rateKey, { limit: currentUser ? 10 : 3, windowMs: 60_000 });
     if (!rate.allowed) return rateLimitResponse(rate.retryAfterSeconds);
 
     const apiKey = request.headers.get('x-api-key');

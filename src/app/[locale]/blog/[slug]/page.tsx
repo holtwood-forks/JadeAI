@@ -14,7 +14,8 @@ import {
 import { Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

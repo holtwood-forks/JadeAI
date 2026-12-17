@@ -97,6 +97,18 @@ describe('waitForHealthy', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('forwards configured headers to the health probe', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true });
+    await waitForHealthy('http://127.0.0.1:1/api/health', { fetch: fetchImpl, sleep, now: () => 0 }, {
+      timeoutMs: 1000,
+      intervalMs: 10,
+      headers: { 'x-jade-desktop-token': 'secret-token' },
+    });
+    expect(fetchImpl).toHaveBeenCalledWith('http://127.0.0.1:1/api/health', {
+      headers: { 'x-jade-desktop-token': 'secret-token' },
+    });
+  });
+
   // `next dev` refuses connections for a second or two before it listens, so
   // a thrown fetch must be a retry, not a failure.
   it('retries while the connection is refused', async () => {
@@ -171,6 +183,7 @@ describe('NextServerHost start() failure cleanup', () => {
     databaseFile: '/data/app.sqlite',
     migrationsDir: '/Resources/drizzle/migrations',
     preferredPort: null,
+    apiToken: 'test-desktop-token',
     onUnexpectedExit: vi.fn(),
   };
 
@@ -252,6 +265,7 @@ describe('NextServerHost start() failure cleanup', () => {
       AUTH_ENABLED: 'false',
       SQLITE_PATH: '/data/app.sqlite',
       JADE_MIGRATIONS_DIR: '/Resources/drizzle/migrations',
+      JADE_DESKTOP_TOKEN: 'test-desktop-token',
     });
   });
 });
@@ -387,6 +401,7 @@ describe('NextServerHost stale exit handling across retries', () => {
     databaseFile: '/data/app.sqlite',
     migrationsDir: '/Resources/drizzle/migrations',
     preferredPort: null,
+    apiToken: 'test-desktop-token',
     onUnexpectedExit,
   });
 

@@ -11,6 +11,7 @@ export const ACCEPTED_RESUME_TYPES = [
 ];
 
 export const MAX_RESUME_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+export const MAX_RESUME_MULTIPART_BODY_BYTES = MAX_RESUME_FILE_SIZE + 64 * 1024;
 
 // Rendering a scanned PDF page to a 2× PNG is memory-heavy — a crafted
 // PDF with thousands of pages must not OOM the server (10MB cap does not

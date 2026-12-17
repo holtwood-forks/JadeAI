@@ -151,8 +151,13 @@ describe.skipIf(process.env.RUN_PDF_INTEGRATION !== '1')('real Chromium resume P
     expect(inspectPdf(await renderResumePdf(pdfResumeFixture(), 'continuous'), 'after-height-error').pages).toBe(1);
   }, 60_000);
 
-  it('bounds resource waiting and recovers after a stalled image', async () => {
-    const server = createServer();
+  it('never connects to network URLs embedded in persisted resumes or font URLs', async () => {
+    const hits: string[] = [];
+    const server = createServer((request, response) => {
+      hits.push(request.url || '/');
+      response.writeHead(200, { 'content-type': 'image/png' });
+      response.end();
+    });
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(0, '127.0.0.1', resolve);
@@ -160,15 +165,23 @@ describe.skipIf(process.env.RUN_PDF_INTEGRATION !== '1')('real Chromium resume P
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Missing test server address');
     try {
+      const origin = `http://127.0.0.1:${address.port}`;
       const resume = pdfResumeFixture();
-      resume.sections[0].content = { fullName: 'Stalled avatar', avatar: `http://127.0.0.1:${address.port}/image` };
-      const started = Date.now();
-      await expect(renderResumePdf(resume, 'continuous')).rejects.toThrow(/timeout|timed out/i);
-      expect(Date.now() - started).toBeLessThan(30_000);
+      resume.sections[0].content = { fullName: 'Blocked avatar', avatar: `${origin}/avatar.png` };
+      const result = inspectPdf(
+        await renderResumePdf(resume, 'continuous', origin),
+        'network-policy-persisted-resume',
+      );
+      expect(result.pages).toBe(1);
+      expect(result.text).toContain('Blocked avatar');
+
+      const hostileHtml = `<!doctype html><html><body><div class="resume-export"><div style="width:794px"><img src="${origin}/direct-image"><p>network policy sentinel</p></div></div></body></html>`;
+      await expect(generatePdf(hostileHtml, { layout: 'continuous' })).rejects.toThrow(/image failed to load/i);
+      expect(hits).toEqual([]);
     } finally {
       server.closeAllConnections();
       await new Promise<void>(resolve => server.close(() => resolve()));
     }
-    expect(inspectPdf(await renderResumePdf(pdfResumeFixture(), 'continuous'), 'after-resource-error').pages).toBe(1);
+    expect(inspectPdf(await renderResumePdf(pdfResumeFixture(), 'continuous'), 'after-network-policy').pages).toBe(1);
   }, 60_000);
 });

@@ -18,8 +18,10 @@ function makeAlternates(path: string): MetadataRoute.Sitemap[number]['alternates
   };
 }
 
+const staticPagesLastModified = new Date();
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+  const now = staticPagesLastModified;
   const entries: MetadataRoute.Sitemap = [];
 
   // Core static & tool routes

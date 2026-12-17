@@ -1,6 +1,7 @@
 import { generateHtml } from '@/app/api/resume/[id]/export/builders';
 import type { ResumeWithSections } from '@/app/api/resume/[id]/export/utils';
 import { normalizeSections } from '@/lib/resume/normalize-content';
+import { isValidResumeAvatar } from '@/lib/resume/avatar';
 import { generatePdf } from './generate-pdf';
 import type { PdfLayout } from './layout';
 import { withResumePdfSlot } from './render-limit';
@@ -56,6 +57,13 @@ export async function renderResumePdf(
   signal?.throwIfAborted();
   return withResumePdfSlot(async () => {
     const snapshot = structuredClone(resume);
+    for (const section of snapshot.sections) {
+      if (section.type !== 'personal_info' || !section.content || typeof section.content !== 'object') continue;
+      const content = section.content as { avatar?: unknown };
+      if (content.avatar !== undefined && !isValidResumeAvatar(content.avatar)) {
+        delete content.avatar;
+      }
+    }
     snapshot.sections = normalizeSections(snapshot.sections);
     // The fork injects absolute font URLs; the PR's two-argument call would
     // leave relative /fonts/... paths unresolved against about:blank.

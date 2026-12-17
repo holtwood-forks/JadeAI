@@ -28,6 +28,18 @@ describe('renderResumePdf', () => {
     }
   });
 
+  it('strips unsafe persisted avatars before rendering', async () => {
+    const resume = pdfResumeFixture();
+    resume.sections[0].content = { fullName: 'Unsafe avatar', avatar: 'https://example.com/avatar.png' };
+
+    await renderResumePdf(resume);
+
+    const html = vi.mocked(generatePdf).mock.calls[0][0];
+    expect(html).toContain('Unsafe avatar');
+    expect(html).not.toContain('https://example.com/avatar.png');
+    expect((resume.sections[0].content as { avatar?: string }).avatar).toBe('https://example.com/avatar.png');
+  });
+
   it('normalizes malformed legacy arrays before rendering', async () => {
     const resume = pdfResumeFixture();
     resume.sections.push({ ...resume.sections[2], type: 'work_experience', content: {

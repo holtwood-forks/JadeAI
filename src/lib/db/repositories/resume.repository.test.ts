@@ -66,6 +66,63 @@ test('create persists normalized themeConfig from the POST repository path', asy
   });
 });
 
+test('create merges sparse imported themeConfig against the selected template', async () => {
+  const [{ db, dbReady }, { users }, { resumeRepository }] = await Promise.all([
+    import('../index'),
+    import('../schema'),
+    import('./resume.repository'),
+  ]);
+  await dbReady;
+
+  const userId = crypto.randomUUID();
+  await db.insert(users).values({
+    id: userId,
+    authType: 'fingerprint',
+    fingerprint: `template-theme-${userId}`,
+  });
+
+  const resume = await resumeRepository.create({
+    userId,
+    title: 'Modern imported resume',
+    template: 'modern',
+    language: 'en',
+    themeConfig: {},
+  });
+
+  expect(resume.themeConfig).toMatchObject({
+    primaryColor: '#e94560',
+    accentColor: '#3b82f6',
+  });
+});
+
+test('update merges sparse themeConfig against the stored template', async () => {
+  const [{ db, dbReady }, { users }, { resumeRepository }] = await Promise.all([
+    import('../index'),
+    import('../schema'),
+    import('./resume.repository'),
+  ]);
+  await dbReady;
+
+  const userId = crypto.randomUUID();
+  await db.insert(users).values({
+    id: userId,
+    authType: 'fingerprint',
+    fingerprint: `template-theme-update-${userId}`,
+  });
+  const created = await resumeRepository.create({
+    userId,
+    title: 'Modern resume',
+    template: 'modern',
+    language: 'en',
+  });
+
+  const updated = await resumeRepository.update(created.id, { themeConfig: {} });
+  expect(updated?.themeConfig).toMatchObject({
+    primaryColor: '#e94560',
+    accentColor: '#3b82f6',
+  });
+});
+
 test('replaceDraftForUser keeps resume metadata and sections unchanged when any write in the transaction fails', async () => {
   const [{ db, dbReady }, { users }, { resumeRepository }] = await Promise.all([
     import('../index'),

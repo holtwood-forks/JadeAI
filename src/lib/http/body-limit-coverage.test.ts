@@ -25,4 +25,11 @@ describe('API request body limits', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('never reads an unbounded multipart body via request.formData()', () => {
+    const offenders = ROUTES.filter((file) =>
+      /\b(?:request|req)\.formData\(\)/.test(readFileSync(file, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
+  });
 });

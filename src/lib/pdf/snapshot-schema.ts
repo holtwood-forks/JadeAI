@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TEMPLATES } from '@/lib/constants';
 import { normalizeSections } from '@/lib/resume/normalize-content';
+import { isValidResumeAvatar, MAX_RESUME_AVATAR_DATA_URL_LENGTH, RESUME_AVATAR_REQUIREMENT } from '@/lib/resume/avatar';
 import { PDF_LAYOUTS } from './layout';
 
 export const MAX_PDF_SNAPSHOT_BYTES = 2 * 1024 * 1024;
@@ -20,9 +21,9 @@ const link = shortText.refine(value => {
   return /^(https?:|mailto:|tel:)/i.test(value.trim());
 }, 'Unsupported link protocol');
 // The editor uploads resized raster data URLs. Do not fetch client-supplied hosts.
-const avatar = z.string().max(1_500_000).refine(
-  value => value === '' || /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z\d+/]+={0,2}$/i.test(value),
-  'Avatar must be an embedded raster image',
+const avatar = z.string().max(MAX_RESUME_AVATAR_DATA_URL_LENGTH).refine(
+  isValidResumeAvatar,
+  RESUME_AVATAR_REQUIREMENT,
 );
 const itemId = { id: id.optional() };
 // Newly created sections start with an empty `{}` content object, so `items`

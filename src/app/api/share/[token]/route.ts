@@ -67,29 +67,7 @@ async function handleShare(
     return json(serializePublicResume(resume));
   }
 
-  // 2. Fallback to legacy resumes.shareToken
-  const resume = await resumeRepository.findByShareToken(token);
-  if (!resume) {
-    return json({ error: 'Not found' }, { status: 404 });
-  }
-
-  if (!resume.isPublic) {
-    return json({ error: 'This resume is not shared' }, { status: 403 });
-  }
-
-  if (resume.sharePassword) {
-    if (!password) {
-      return json({ error: 'Password required', passwordRequired: true }, { status: 401 });
-    }
-    const isValid = await verifyPassword(password, resume.sharePassword);
-    if (!isValid) {
-      return json({ error: 'Invalid password', passwordRequired: true }, { status: 401 });
-    }
-  }
-
-  await resumeRepository.incrementViewCount(resume.id);
-
-  return json(serializePublicResume(resume));
+  return json({ error: 'Not found' }, { status: 404 });
 }
 
 export async function GET(

@@ -1,8 +1,13 @@
 import { z } from 'zod/v4';
 
+import { isValidResumeAvatar, MAX_RESUME_AVATAR_DATA_URL_LENGTH, RESUME_AVATAR_REQUIREMENT } from '@/lib/resume/avatar';
+
 const idSchema = z.string().min(1);
 const stringSchema = z.string();
 const optionalStringSchema = z.string().optional();
+const avatarSchema = z.string()
+  .max(MAX_RESUME_AVATAR_DATA_URL_LENGTH)
+  .refine(isValidResumeAvatar, RESUME_AVATAR_REQUIREMENT);
 const stringArraySchema = z.array(z.string());
 
 const personalInfoSchema = z.object({
@@ -23,7 +28,7 @@ const personalInfoSchema = z.object({
   website: optionalStringSchema,
   linkedin: optionalStringSchema,
   github: optionalStringSchema,
-  avatar: optionalStringSchema,
+  avatar: avatarSchema.optional().catch(''),
   customLinks: z.array(z.object({ label: stringSchema, url: stringSchema })).optional(),
 });
 
