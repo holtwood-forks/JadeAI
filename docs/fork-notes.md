@@ -140,6 +140,8 @@ upstream-sync workflow 的提醒 issue 会自动给出建议级别；两个加�
 
 **本地环境备注**：`.agents/`、`agent/`、`data/`、`.worktrees/` 是 gitignored 的 AI 工具目录。它们已被 `tsconfig.json` 的 `exclude` 与 `eslint.config.mjs` 的 `globalIgnores` 排除；若日后新增 AI 工具目录，同步扩展这两处列表。
 
+**本地环境备注（worktree 嵌套陷阱）**：在仓库内部的 `.worktrees/` 里检出 worktree 做 `next build` 会失败——Turbopack 依据 lockfile 把工作区根推断为外层仓库，编译的是外层代码。lint/type-check/test 不受影响（按 cwd 解析）。需要构建验证时把 worktree 放仓库外：`git worktree move <path> ../<name>`。移植上游修复验证构建时尤其注意。
+
 ## 8. 字体能力清单（fork 的核心增量）
 
 上游只有少量预设 `fontFamily`，没有组合字体栈、没有本地 `@font-face` 注入。fork 的字体能力由以下部分组成，维护时优先保住这些文件：
