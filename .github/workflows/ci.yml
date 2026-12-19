@@ -44,6 +44,12 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # Permanent gate against upstream promo badges, site identity and
+      # verification files leaking back in through sync merges (see
+      # docs/fork-notes.md section 4).
+      - name: Upstream identity audit
+        run: pnpm audit:upstream
+
       - name: Type check
         run: pnpm type-check
 

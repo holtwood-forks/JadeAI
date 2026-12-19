@@ -57,6 +57,20 @@ fork 的改动应尽量落在独立的新文件中——以下位置为 fork 自
 - **PR #101 式整体回退**：连续长页与快照导出本身已采纳，但任何把 `generate-pdf.ts`、export route、保存管线打回上游旧实现的合并都必须拒绝；只吸收错误处理、取消、测试与 UI 增量。
 - **`.gitignore` 的 `.superpowers/*` 写法**：与 fork 现有 `.superpowers/` 语义等价，无需采纳。
 
+### 整体拒绝的记录方式：`git merge -s ours`
+
+上游产出中纯推广/不适用 burst 占比不低（2026-09~11 的非 merge 提交约一半属于此类）。对**整段都不想采纳**的上游区间，不要逐文件手工剔除，而用：
+
+```bash
+git merge -s ours upstream/main   # 记录「已评估并整体拒绝」，不产生任何文件变化
+```
+
+这样合并台账完整保留（未来 `HEAD..upstream/main` 不再重复出现这些提交），也避免 cherry-pick 丢失「哪些已评估」的信息。`-s ours` 只适用于整段拒绝；部分采纳的区间仍走标准 merge + 按表解决冲突。
+
+### 门禁已自动化
+
+推广/站点身份的 grep 审计已固化为 `pnpm audit:upstream`（`scripts/audit-upstream-identity.ts`），CI 质量门与 `release:check` 常驻执行，合并后不再需要人工 grep——只要 CI 绿，就说明没有混入。新增禁用模式时编辑脚本的 `PATTERNS` 并更新本节清单。
+
 ## 5. 2026-12 上游 v0.8.2 合并要点
 
 本次合并的特殊状态应保留在维护者记忆中：
@@ -98,28 +112,29 @@ git rev-list --count HEAD..upstream/main
 git log --oneline HEAD..upstream/main   # 逐条浏览，先想好采纳/拒绝
 
 # 2. 合并（用 merge，不要 rebase——fork 历史已发布）
+#    整段都不想采纳时用 git merge -s ours upstream/main 记录拒绝（见 §4）
 git merge upstream/main
 
 # 3. 按第 3 节表格解决冲突；按第 4 节剔除推广/站点所有权内容
 
-# 4. 全量校验（与 CI 一致；无独立 pnpm 时用 corepack pnpm）
-pnpm install --frozen-lockfile
-pnpm lint && pnpm type-check && pnpm test
-DB_TYPE=sqlite SQLITE_PATH=":memory:" pnpm build
+# 4. 按风险分级矩阵验证（见下表，无独立 pnpm 时用 corepack pnpm）
 
-# 5. 桌面相关合并至少再验证
-node scripts/build-desktop.mjs
-pnpm exec vitest run electron
+# 5. 确认推广与上游站点身份未混入（CI 已常驻，合并后本地跑一次即可）
+pnpm audit:upstream
 
-# 6. （改动涉及依赖、导出或 Docker 相关时）镜像级冒烟
-pnpm docker:build && pnpm docker:smoke
-
-# 7. 确认推广与上游站点身份未混入
-grep -ri launchai src/ messages/ README.md
-grep -riE 'jadeai\.cturing\.cn|twwch|holtwood|lessup\.github\.io|baidu_verify_codeva' .
-
-# 8. 合并提交写明采纳/拒绝了什么；用户可见变化写入 CHANGELOG.md [Unreleased]
+# 6. 合并提交写明采纳/拒绝了什么；用户可见变化写入 CHANGELOG.md [Unreleased]
 ```
+
+### 验证矩阵（按上游触碰面分级，不必每次全量）
+
+| 级别 | 触发条件（上游改动了） | 验证内容 |
+| --- | --- | --- |
+| T3 标准（基线） | `src/` 或 `messages/` 任意产品代码 | `install --frozen-lockfile` + lint + audit:upstream + type-check + test + `DB_TYPE=sqlite SQLITE_PATH=":memory:" pnpm build` |
+| +docker 加项 | 依赖、db schema、Dockerfile/导出链路 | 基线之上再跑 `docker:build` + `docker:smoke` |
+| +desktop 加项 | `electron/`、`resources/`、desktop-release | 基线之上再跑 `node scripts/build-desktop.mjs` + `pnpm exec vitest run electron` |
+| T4 轻量 | 仅 docs/README/workflows，未触碰产品代码 | lint + type-check + test |
+
+upstream-sync workflow 的提醒 issue 会自动给出建议级别；两个加项可叠加（同时触发就都跑）。拿不准时升一级，不要降一级。
 
 **本地环境备注（WSL/Docker 构建）**：容器 DNS 若只返回 IPv6 而 Docker 无 IPv6 路由，`apt-get update` 会一直 Ignore；Dockerfile 已设置 `Acquire::ForceIPv4 "true"`。宿主机代理只监听 `127.0.0.1` 时，容器无法通过 `host.docker.internal` 访问；需让代理监听局域网地址，或改用 `docker build --network=host` 并传入 `127.0.0.1` 代理地址。
 
@@ -137,7 +152,7 @@ grep -riE 'jadeai\.cturing\.cn|twwch|holtwood|lessup\.github\.io|baidu_verify_co
 
 ## 9. 同步检查自动化
 
-`.github/workflows/upstream-sync.yml` 每周一（UTC）自动运行：fetch 上游 → 统计领先提交数 → 若有新提交且不存在未关闭的提醒 issue，则自动创建「上游同步提醒」issue（附新提交清单与本手册链接）；无新提交时不产生任何动静。支持在 Actions 页面手动触发（workflow_dispatch）。
+`.github/workflows/upstream-sync.yml` 每周一（UTC）自动运行：fetch 上游 → 统计领先提交数 → 若有新提交且不存在未关闭的提醒 issue，则自动创建「上游同步提醒」issue；无新提交时不产生任何动静。支持在 Actions 页面手动触发（workflow_dispatch）。提醒 issue 除新提交清单外，还附带**同步成本预估**：上游改动按区域分类（recruit/桌面/依赖/db/PDF/i18n/文档）、与 fork 分歧文件的交集（预估冲突面）、按 §7 矩阵建议的验证级别，以及 landing/README 改动时的 §4 推广风险警示——动手前即可判断这次同步是半小时还是半天。
 
 提醒 issue 依赖仓库的 Issues 功能：build-workbench/JadeAI 已开启（GitHub fork 默认关闭 Issues；其他仓库复用本 workflow 前需在 Settings → General → Features 勾选 Issues，否则 `gh issue create` 会失败）。提醒正文由 `printf` 参数生成，上游提交信息即使含反引号等字符也只会按字面渲染，无命令注入风险。
 
@@ -146,3 +161,13 @@ grep -riE 'jadeai\.cturing\.cn|twwch|holtwood|lessup\.github\.io|baidu_verify_co
 ## 10. gh CLI 默认仓库
 
 本仓库同时配置 origin（build-workbench/JadeAI）与 upstream（LingyiChen-AI/JadeAI）两个 remote。gh CLI 对 fork 仓库**默认解析到 upstream**，导致 `gh run view/watch`、`gh issue` 等命令不带 `-R` 时可能 404。新环境克隆后可执行 `gh repo set-default build-workbench/JadeAI`，或所有命令显式加 `-R build-workbench/JadeAI`。
+
+## 11. 同步价值复审触发器
+
+上游价值呈下降趋势（recruit burst 已结束、electron 自 2026-08 休眠、近期产出近半为推广内容），但偶发高价值功能（2026-11 SEO、2026-10 pdf-continuous）仍证明保持 merge 通道值得。不做硬分叉决断，改用客观触发器：
+
+- **连续 2 次同步零采纳**（全部提交要么 `-s ours` 拒绝、要么无实质内容）→ 降级为**季度复查**：关闭每周提醒改手动触发，同步节奏自行安排。
+- **降级后连续 2 个季度仍零采纳** → 转为**按需 cherry-pick**：关闭例行检查，仅在上游出现 fork 需要的具体修复时单独移植；merge 通道保留但不再主动维护。
+- 上游若重新活跃且产出方向与 fork 一致（桌面、PDF、编辑器稳定性）→ 随时恢复每周检查。
+
+判断「采纳」的标准：上游内容以实质文件变化落地（`-s ours` 纯记录不算采纳）。每次同步在合并提交信息里记一句采纳/拒绝统计，复审时才有据可查。

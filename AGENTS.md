@@ -13,6 +13,7 @@ AI 驱动的简历与求职工作台：Next.js 16 + React 19 全栈应用，提�
 - `pnpm build:desktop` — 构建 Next standalone 产物与 Electron main/preload bundles
 - `pnpm dist:mac` / `pnpm dist:win` — 构建 macOS / Windows 安装包（签名与环境要求见 `.github/workflows/desktop-release.yml`）
 - `pnpm lint` — ESLint 检查
+- `pnpm audit:upstream` — 上游推广/站点身份混入门禁（CI 常驻）
 - `pnpm type-check` — TypeScript 类型检查（`tsc --noEmit`）
 - `pnpm test` / `pnpm test:watch` — 运行 Vitest 测试 / 监听模式
 - `pnpm db:generate` / `pnpm db:generate:pg` / `pnpm db:migrate` / `pnpm db:seed` — 生成 SQLite / PostgreSQL 迁移、执行迁移、填充示例数据

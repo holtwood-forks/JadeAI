@@ -37,12 +37,91 @@ jobs:
             } >> "$GITHUB_OUTPUT"
           fi
 
+      # 同步前成本预估：按区域分类上游改动、与 fork 分歧文件求交集得到
+      # 预估冲突面，并给出 fork-notes.md §7 风险分级矩阵对应的验证级别建议。
+      - name: Analyze sync cost and conflict surface
+        id: cost
+        if: steps.diff.outputs.count != '0'
+        run: |
+          set -u
+          mb=$(git merge-base HEAD upstream/main)
+          git diff --name-only "$mb" HEAD | sort -u > /tmp/fork-files.txt
+          git diff --name-only "$mb" upstream/main | sort -u > /tmp/upstream-files.txt
+          comm -12 /tmp/fork-files.txt /tmp/upstream-files.txt > /tmp/conflict-files.txt
+
+          count_in() { grep -cE "$1" /tmp/upstream-files.txt 2>/dev/null || true; }
+
+          n_recruit=$(count_in 'recruit')
+          n_desktop=$(count_in '^(electron/|resources/|config/electron-builder|\.github/workflows/desktop-release)')
+          n_deps=$(count_in '^(package\.json|pnpm-lock\.yaml)$')
+          n_db=$(count_in '^(drizzle/|src/lib/db/)')
+          n_pdf=$(count_in '(src/lib/pdf/|/export/)')
+          n_messages=$(count_in '^messages/')
+          n_docs=$(count_in '^(README|docs/)')
+          n_landing=$(count_in '(src/components/landing/|^README)')
+          n_src=$(count_in '^src/')
+          n_docker=$(count_in '(^Dockerfile|docker-compose|docker_run_local|docker_publish)')
+          n_conflicts=$(wc -l < /tmp/conflict-files.txt | tr -d ' ')
+          n_total=$(wc -l < /tmp/upstream-files.txt | tr -d ' ')
+
+          # 风险分级（与 fork-notes.md §7 矩阵一致）：T3 为基线，加项可叠加
+          if [ "$n_src" -gt 0 ]; then
+            tier='T3 标准验证（lint+type+test+build）'
+            addons=''
+            if [ "$n_deps" -gt 0 ] || [ "$n_db" -gt 0 ] || [ "$n_docker" -gt 0 ]; then
+              addons="$addons + **docker 加项**（docker:build + docker:smoke）"
+            fi
+            if [ "$n_desktop" -gt 0 ]; then
+              addons="$addons + **desktop 加项**（build-desktop + electron 测试）"
+            fi
+            tier="$tier$addons"
+          else
+            tier='T4 轻量验证（lint+type+test）——上游改动未触碰产品代码'
+          fi
+
+          promo_warn=''
+          if [ "$n_landing" -gt 0 ]; then
+            promo_warn='⚠️ 上游改动了 landing/README，**先对照 fork-notes.md §4 拒绝清单**检查推广徽章与站点身份，再决定采纳范围。'
+          fi
+
+          {
+            echo 'analysis<<EOF'
+            echo '| 区域 | 文件数 |'
+            echo '| --- | --- |'
+            echo "| recruit 模块 | $n_recruit |"
+            echo "| 桌面端 electron | $n_desktop |"
+            echo "| 依赖 package/lock | $n_deps |"
+            echo "| 数据库 schema | $n_db |"
+            echo "| PDF/导出 | $n_pdf |"
+            echo "| i18n 文案 | $n_messages |"
+            echo "| 文档/README | $n_docs |"
+            echo ''
+            echo "上游共触碰 **${n_total}** 个文件，其中与 fork 分歧重叠（预估冲突面）**${n_conflicts}** 个。"
+            if [ "$n_conflicts" -gt 0 ]; then
+              echo ''
+              echo '<details><summary>预估冲突文件清单</summary>'
+              echo ''
+              echo '```'
+              head -30 /tmp/conflict-files.txt
+              if [ "$n_conflicts" -gt 30 ]; then echo "... 共 $n_conflicts 个，仅列前 30"; fi
+              echo '```'
+              echo '</details>'
+            fi
+            echo ''
+            echo "**建议验证级别**：$tier"
+            if [ -n "$promo_warn" ]; then echo ''; echo "$promo_warn"; fi
+            echo ''
+            echo '> 冲突面是按文件重叠的机械估计；messages/*.json 等通常可自动合并，实际成本以 merge 为准。'
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
       - name: Open reminder issue when upstream is ahead
         if: steps.diff.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
           COUNT: ${{ steps.diff.outputs.count }}
           COMMITS: ${{ steps.diff.outputs.commits }}
+          ANALYSIS: ${{ steps.cost.outputs.analysis }}
           NOTES_URL: ${{ github.server_url }}/${{ github.repository }}/blob/main/docs/fork-notes.md
         run: |
           existing=$(gh issue list --state open --search "上游同步提醒 in:title" --json number --jq 'length')
@@ -62,7 +141,11 @@ jobs:
               "${COMMITS}" \
               '```' \
               '' \
-              "冲突处理策略与同步步骤见 [docs/fork-notes.md](${NOTES_URL})。"
+              '### 同步成本预估' \
+              '' \
+              "${ANALYSIS}" \
+              '' \
+              "冲突处理策略、风险分级验证矩阵与同步步骤见 [docs/fork-notes.md](${NOTES_URL})。"
           } > body.md
           gh issue create \
             --title "上游同步提醒：upstream/main 领先 ${COUNT} 个提交" \
