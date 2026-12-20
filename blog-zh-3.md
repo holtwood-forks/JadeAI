@@ -1,7 +1,7 @@
 # JadeAI 出桌面客户端了：macOS / Windows，下载即用
 
-> 下载：https://github.com/build-workbench/JadeAI/releases/latest
-> GitHub：https://github.com/build-workbench/JadeAI ｜ 项目主页：https://build-workbench.github.io/JadeAI/
+> 下载：https://github.com/holtwood-forks/JadeAI/releases/latest
+> GitHub：https://github.com/holtwood-forks/JadeAI ｜ 项目主页：https://holtwood-forks.github.io/JadeAI/
 
 JadeAI 现在有桌面客户端了。不用装 Docker、不用配数据库、不用注册账号，下载装上双击就能写简历。
 
@@ -11,7 +11,7 @@ JadeAI 现在有桌面客户端了。不用装 Docker、不用配数据库、不
 
 ## 下载
 
-去 **[Releases 页面](https://github.com/build-workbench/JadeAI/releases/latest)** 挑对应你系统的包：
+去 **[Releases 页面](https://github.com/holtwood-forks/JadeAI/releases/latest)** 挑对应你系统的包：
 
 | 你的电脑 | 下载哪个 |
 |---|---|
@@ -73,7 +73,7 @@ xattr -dr com.apple.quarantine /Applications/JadeAI.app
 需要多人共用、部署到服务器、用 PostgreSQL，还是用 Docker。这个 fork 不预设公共 Docker 镜像命名空间，直接用仓库自带 Dockerfile 构建：
 
 ```bash
-git clone https://github.com/build-workbench/JadeAI.git
+git clone https://github.com/holtwood-forks/JadeAI.git
 cd JadeAI
 mkdir -p data
 cp .env.example .env.local
@@ -85,4 +85,4 @@ docker compose up -d --build
 
 ---
 
-项目完全开源，Apache 2.0，全部功能免费。觉得有用欢迎点个 Star：**https://github.com/build-workbench/JadeAI**
+项目完全开源，Apache 2.0，全部功能免费。觉得有用欢迎点个 Star：**https://github.com/holtwood-forks/JadeAI**

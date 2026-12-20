@@ -8,7 +8,7 @@ export const SITE_URL = (
 ).replace(/\/$/, '');
 
 export const SITE_NAME = process.env.APP_NAME || 'JadeAI';
-export const GITHUB_REPO = (process.env.PUBLIC_GITHUB_REPO || 'build-workbench/JadeAI').replace(/\/$/, '');
+export const GITHUB_REPO = (process.env.PUBLIC_GITHUB_REPO || 'holtwood-forks/JadeAI').replace(/\/$/, '');
 export const GITHUB_REPO_URL = `https://github.com/${GITHUB_REPO}`;
 
 export function normalizeLocale(locale: string): Locale {

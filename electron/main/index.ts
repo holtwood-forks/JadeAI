@@ -224,7 +224,7 @@ async function bootServerInto(window: BrowserWindow): Promise<void> {
 }
 
 /** Where releases are published. Tag parsing and installer filtering live in update-check. */
-const RELEASE_REPOSITORY = 'build-workbench/JadeAI';
+const RELEASE_REPOSITORY = 'holtwood-forks/JadeAI';
 
 /**
  * Tell the user about a newer release, if there is one.

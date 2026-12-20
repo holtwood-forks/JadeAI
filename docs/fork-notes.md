@@ -1,6 +1,6 @@
 # Fork 维护手册：分歧地图与上游同步
 
-本仓库是 [LingyiChen-AI/JadeAI](https://github.com/LingyiChen-AI/JadeAI) 的 fork，由 build-workbench 维护。当前定位是 **Docker Web 部署 + macOS/Windows Electron 桌面客户端**：Web 部署链、PDF/主题/版本历史体系由 fork 深化，桌面端在 2026-12 上游同步中恢复并按 fork 仓库身份适配。本文回答两个问题：**fork 与上游的差异在哪里**、**如何安全地同步上游**。
+本仓库是 [LingyiChen-AI/JadeAI](https://github.com/LingyiChen-AI/JadeAI) 的 fork，由 holtwood-forks 维护。当前定位是 **Docker Web 部署 + macOS/Windows Electron 桌面客户端**：Web 部署链、PDF/主题/版本历史体系由 fork 深化，桌面端在 2026-12 上游同步中恢复并按 fork 仓库身份适配。本文回答两个问题：**fork 与上游的差异在哪里**、**如何安全地同步上游**。
 
 ## 1. 分歧概况
 
@@ -8,7 +8,7 @@
 - 最近同步：2026-12-13 → 上游 `02388ed`（v0.8.2 后 1 个提交；上游相对共同祖先 `aca6fbb` 共 6 个提交，fork 约 166 个提交）。
 - 本次同步采用完整 merge，但 PDF/保存/版本历史仍以 fork 实现为基底；上游只补入有价值的 UI、错误处理、取消保护与测试，不允许把 fork 的分页、快照导出和保存串行化回退到上游旧实现。
 - 版本约定：自 fork v0.8.0 起**独立发版**。版本号以 `package.json` 为唯一来源，`v<version>` tag 打在 fork 自身提交上并创建 GitHub Release；上游 tag 只作为上游基线标记，不覆盖 fork 同名 tag。
-- 桌面端约定：`electron/`、`resources/`、`config/electron-builder.config.cjs`、`.github/workflows/desktop-release.yml` 已恢复。Release 检查与下载指向 `build-workbench/JadeAI`；Web 版不预设公共 Docker 镜像命名空间，仍由仓库 Dockerfile 自行构建。
+- 桌面端约定：`electron/`、`resources/`、`config/electron-builder.config.cjs`、`.github/workflows/desktop-release.yml` 已恢复。Release 检查与下载指向 `holtwood-forks/JadeAI`；Web 版不预设公共 Docker 镜像命名空间，仍由仓库 Dockerfile 自行构建。
 
 ## 2. 自有模块（低冲突区）
 
@@ -33,7 +33,7 @@ fork 的改动应尽量落在独立的新文件中——以下位置为 fork 自
 | `README.md` | 持续更新 | 已完全重写 | 保留 fork（`git checkout --ours`），再手工吸收上游仍适用的新说明 |
 | `README.zh-CN.md` | 存在且可能改动 | 已删除 | `git rm`，保持删除 |
 | `.gitignore` | `.superpowers/*` 写法 | `.superpowers/` 写法 | 保留 fork |
-| `electron/`、`resources/`、`config/electron-builder.config.cjs` | main 仍在开发 | 已恢复并适配 fork | 吸收上游修复，但必须保持 Release repo 为 `build-workbench/JadeAI`、standalone 构建与 lazy Electron binary 适配 |
+| `electron/`、`resources/`、`config/electron-builder.config.cjs` | main 仍在开发 | 已恢复并适配 fork | 吸收上游修复，但必须保持 Release repo 为 `holtwood-forks/JadeAI`、standalone 构建与 lazy Electron binary 适配 |
 | `.github/workflows/desktop-release.yml` | 上游 release + 桌面打包 | fork 已改为自身 Release 说明 | 保留 fork 的「无固定 Docker 命名空间」表述；上游构建/打包修复可吸收 |
 | `src/middleware.ts` | 存在 | 已改名 `src/proxy.ts` | 保留改名；上游对 middleware 的实质修改需手工对照移植到 `proxy.ts`，不要直接复制 matcher |
 | `package.json`、`pnpm-lock.yaml` | 上游版本长期为 `0.1.0`，依赖/脚本会新增 | fork 版本独立，含 Docker/release/db/test 脚本 | 以 fork 版本与仓库元数据为准，手工合入上游 desktop/SEO scripts/deps；必须跑 `pnpm install --frozen-lockfile` |
@@ -53,7 +53,7 @@ fork 的改动应尽量落在独立的新文件中——以下位置为 fork 自
 
 - **LaunchAI 推广徽章**：上游作者为其关联产品导流，且硬编码色值、引入外部图片依赖。合并后如发现 `launchai` 字样一律剔除：`grep -ri launchai src/ messages/ README.md`。
 - **上游站点所有权文件**：百度验证文件、上游 IndexNow key、上游自定义域名都不是 fork 资产。2026-12 合并已删除 `public/baidu_verify_codeva-*.html` 与上游旧 IndexNow key，并为 fork 生成独立 key；以后不得原样合入上游验证文件。
-- **上游硬编码站点身份**：`jadeai.cturing.cn`、`twwch/JadeAI`、上游 Docker Hub namespace 只适用于上游。fork 使用 `PUBLIC_SITE_URL` / `PUBLIC_GITHUB_REPO`（默认 `build-workbench/JadeAI`），Release workflow 不承诺固定公共 Docker 镜像。
+- **上游硬编码站点身份**：`jadeai.cturing.cn`、`twwch/JadeAI`、上游 Docker Hub namespace 只适用于上游。fork 使用 `PUBLIC_SITE_URL` / `PUBLIC_GITHUB_REPO`（默认 `holtwood-forks/JadeAI`），Release workflow 不承诺固定公共 Docker 镜像。
 - **PR #101 式整体回退**：连续长页与快照导出本身已采纳，但任何把 `generate-pdf.ts`、export route、保存管线打回上游旧实现的合并都必须拒绝；只吸收错误处理、取消、测试与 UI 增量。
 - **`.gitignore` 的 `.superpowers/*` 写法**：与 fork 现有 `.superpowers/` 语义等价，无需采纳。
 
@@ -180,13 +180,13 @@ upstream-sync workflow 的提醒 issue 会自动给出建议级别；两个加�
 
 `.github/workflows/upstream-sync.yml` 每周一（UTC）自动运行：fetch 上游 → 统计领先提交数 → 若有新提交且不存在未关闭的提醒 issue，则自动创建「上游同步提醒」issue；无新提交时不产生任何动静。支持在 Actions 页面手动触发（workflow_dispatch）。提醒 issue 除新提交清单外，还附带**同步成本预估**：上游改动按区域分类（recruit/桌面/依赖/db/PDF/i18n/文档）、与 fork 分歧文件的交集（预估冲突面）、按 §7 矩阵建议的验证级别，以及 landing/README 改动时的 §4 推广风险警示——动手前即可判断这次同步是半小时还是半天。
 
-提醒 issue 依赖仓库的 Issues 功能：build-workbench/JadeAI 已开启（GitHub fork 默认关闭 Issues；其他仓库复用本 workflow 前需在 Settings → General → Features 勾选 Issues，否则 `gh issue create` 会失败）。提醒正文由 `printf` 参数生成，上游提交信息即使含反引号等字符也只会按字面渲染，无命令注入风险。
+提醒 issue 依赖仓库的 Issues 功能：holtwood-forks/JadeAI 已开启（GitHub fork 默认关闭 Issues；其他仓库复用本 workflow 前需在 Settings → General → Features 勾选 Issues，否则 `gh issue create` 会失败）。提醒正文由 `printf` 参数生成，上游提交信息即使含反引号等字符也只会按字面渲染，无命令注入风险。
 
 **启用前提（重要）**：GitHub fork 上定时 workflow **默认禁用**——推送后需在 Actions 页找到 Upstream Sync Check 手动 Enable；另外仓库 60 天无活动时 GitHub 会自动停用定时任务，届时同样在 Actions 页重新启用。
 
 ## 10. gh CLI 默认仓库
 
-本仓库同时配置 origin（build-workbench/JadeAI）与 upstream（LingyiChen-AI/JadeAI）两个 remote。gh CLI 对 fork 仓库**默认解析到 upstream**，导致 `gh run view/watch`、`gh issue` 等命令不带 `-R` 时可能 404。新环境克隆后可执行 `gh repo set-default build-workbench/JadeAI`，或所有命令显式加 `-R build-workbench/JadeAI`。
+本仓库同时配置 origin（holtwood-forks/JadeAI）与 upstream（LingyiChen-AI/JadeAI）两个 remote。gh CLI 对 fork 仓库**默认解析到 upstream**，导致 `gh run view/watch`、`gh issue` 等命令不带 `-R` 时可能 404。新环境克隆后可执行 `gh repo set-default holtwood-forks/JadeAI`，或所有命令显式加 `-R holtwood-forks/JadeAI`。
 
 ## 11. 同步价值复审触发器
 

@@ -73,7 +73,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   const authEnabled = process.env.AUTH_ENABLED === 'true';
   const desktop = process.env.JADE_RUNTIME === 'desktop';
-  const githubRepo = process.env.PUBLIC_GITHUB_REPO || 'build-workbench/JadeAI';
+  const githubRepo = process.env.PUBLIC_GITHUB_REPO || 'holtwood-forks/JadeAI';
   const siteUrl = (process.env.PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
   const serverAIConfig = getPublicServerAIConfig();
   const singleUser = resolveSingleUserMode(process.env);

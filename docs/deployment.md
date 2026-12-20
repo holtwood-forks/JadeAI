@@ -124,7 +124,7 @@ df -h .                   # 建议 ≥ 20 GB 可用
 ## 5. 方案 A：本机 Compose（推荐）
 
 ```bash
-git clone https://github.com/build-workbench/JadeAI.git
+git clone https://github.com/holtwood-forks/JadeAI.git
 cd JadeAI
 
 mkdir -p data                                  # 必须是当前用户可写，容器内 uid 1000

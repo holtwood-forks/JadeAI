@@ -71,11 +71,11 @@
 ## 问题 4：gh 双 remote 默认解析到 upstream
 
 ### 现状与证据
-仓库有 origin（build-workbench/JadeAI）与 upstream（LingyiChen-AI/JadeAI）两个 remote。gh CLI 对 fork 仓库**默认解析到 upstream**，导致 `gh run view/watch` 不带 `-R` 时 404（2026-10-25 实际踩坑）。
+仓库有 origin（holtwood-forks/JadeAI）与 upstream（LingyiChen-AI/JadeAI）两个 remote。gh CLI 对 fork 仓库**默认解析到 upstream**，导致 `gh run view/watch` 不带 `-R` 时 404（2026-10-25 实际踩坑）。
 
 ### 方案（一次性命令 + 文档）
 ```bash
-gh repo set-default build-workbench/JadeAI   # 持久化默认仓库
+gh repo set-default holtwood-forks/JadeAI   # 持久化默认仓库
 ```
 验证：`gh run list` 直接可用。另在 `docs/fork-notes.md` 补一行说明（fork 操作时 gh 的此行为）。规模：5 分钟。
 

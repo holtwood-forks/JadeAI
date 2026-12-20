@@ -22,7 +22,7 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 ### 变更
 
 - 上游同步：合并 upstream/main `02388ed`（v0.8.2 后），保留 fork 的 PDF 快照/分页、保存串行化、版本历史、主题化模板、Docker 部署与 runtime config 体系。
-- 站点身份：SEO 仓库链接改为 `PUBLIC_GITHUB_REPO`（默认 `build-workbench/JadeAI`），站点地址改为 `PUBLIC_SITE_URL` env 驱动；移除上游百度验证文件与旧 IndexNow key，改用 fork 独立 key。
+- 站点身份：SEO 仓库链接改为 `PUBLIC_GITHUB_REPO`（默认 `holtwood-forks/JadeAI`），站点地址改为 `PUBLIC_SITE_URL` env 驱动；移除上游百度验证文件与旧 IndexNow key，改用 fork 独立 key。
 - `sitemap.xml`、`robots.txt`、`manifest.webmanifest` 与 OpenGraph 图改为运行时生成，避免 standalone/Docker 镜像固化构建机环境；`FEATURE_RECRUIT=false` 时不再向搜索引擎公开 `/recruit`。
 - 工具链：CI 与 Docker 镜像的 Node 版本对齐至 24（与本地一致，消除「本地过 CI 挂」的版本偏差）。
 - 工具链：`next.config` 的 standalone 输出改为由 `NEXT_OUTPUT=standalone` 显式启用（Docker、`build:standalone` 与桌面构建设置），普通 `next build && next start` 不再输出不兼容警告。
@@ -33,7 +33,7 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 ### 新增
 
 - SEO 增长面：同步上游 50 个模板详情页、双语博客、FAQ 结构化数据、隐私/条款页、OpenGraph 图、manifest、sitemap/robots 与 IndexNow 提交脚本；模板库保留 fork 的客户端交互与懒加载。
-- 桌面客户端：恢复 macOS（Apple Silicon/Intel）与 Windows Electron 客户端，包含内嵌 Next 服务、本机 SQLite 数据目录、启动错误重试、应用内版本提示与安装包下载；Release workflow 面向 `build-workbench/JadeAI` 构建三平台安装包。
+- 桌面客户端：恢复 macOS（Apple Silicon/Intel）与 Windows Electron 客户端，包含内嵌 Next 服务、本机 SQLite 数据目录、启动错误重试、应用内版本提示与安装包下载；Release workflow 面向 `holtwood-forks/JadeAI` 构建三平台安装包。
 - 桌面/构建脚本：新增跨平台 `build:standalone` 与 `build:desktop` Node 驱动，兼容 Windows 与仅有 Corepack 的环境；桌面 PDF 导出优先使用本机 Chrome/Edge/Chromium，失败时可打印回退。
 - 防回归网：主题覆盖回归测试（字面色标题模板集合不得超出文档化保留清单，有意保留需同步测试与矩阵文档）；首屏 JS 预算断言接入 CI（模板库 ≤1150KB / 编辑器 ≤2100KB / 落地页 ≤1100KB）。
 - PDF 冒烟扩面：50 套模板逐套真实渲染 A4 PDF 并断言合法性、页数上限与哨兵文本可提取（此前仅 ~7 套有真实浏览器验证）。

@@ -32,7 +32,7 @@ const PATTERNS: Pattern[] = [
   { id: 'lingyichen', re: /lingyichen/i, label: '上游仓库身份' },
   { id: 'baidu-verify', re: /baidu_verify_codeva/i, label: '上游百度站长验证文件' },
   { id: 'lessup-pages', re: /lessup\.github\.io/i, label: '旧 GitHub Pages 身份' },
-  { id: 'holtwood', re: /holtwood/i, label: '维护者个人组织名（公开身份应为 build-workbench）' },
+  { id: 'build-workbench', re: /build-workbench/i, label: '已退役的中间组织身份（现规范身份为 holtwood-forks）' },
 ];
 
 /**

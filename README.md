@@ -7,15 +7,15 @@
 拖拽编辑、AI 优化、版本历史、模拟面试、多格式导出，一站式完成简历制作与求职准备。
 
 > **本项目是 fork** — 原始项目：[**LingyiChen-AI/JadeAI**](https://github.com/LingyiChen-AI/JadeAI)（原作者 Lingyi Chen 等）。
-> 本仓库由 [build-workbench](https://github.com/build-workbench) 组织维护，遵循上游 Apache-2.0 许可。
-> 桌面安装包由本仓库的 Release workflow 构建，并发布到 [Releases](https://github.com/build-workbench/JadeAI/releases)；Web 版不预设公共 Docker 镜像，请使用仓库内 Dockerfile 自行构建部署。
+> 本仓库由 [holtwood-forks](https://github.com/holtwood-forks) 组织维护，遵循上游 Apache-2.0 许可。
+> 桌面安装包由本仓库的 Release workflow 构建，并发布到 [Releases](https://github.com/holtwood-forks/JadeAI/releases)；Web 版不预设公共 Docker 镜像，请使用仓库内 Dockerfile 自行构建部署。
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org/)
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-222?logo=githubpages)](https://build-workbench.github.io/JadeAI/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-222?logo=githubpages)](https://holtwood-forks.github.io/JadeAI/)
 
 
 [![Powered by OrcaRouter](https://img.shields.io/badge/Powered_by-OrcaRouter-2563eb)](https://www.orcarouter.ai/)
@@ -27,7 +27,7 @@
 
 ---
 
-> 仓库首页：https://build-workbench.github.io/JadeAI/\
+> 仓库首页：https://holtwood-forks.github.io/JadeAI/\
 > GitHub Pages 只承载项目主页与说明文档；完整应用需要服务端运行环境来支持 API、认证、数据库和导出能力。
 
 ## JadeAI 是什么
@@ -157,7 +157,7 @@ JadeAI 是一个面向简历编辑、AI 优化和求职准备的全栈应用。�
 
 ### 桌面客户端（macOS / Windows）
 
-桌面客户端把 Next.js 服务与 SQLite 数据都运行在本机，适合个人离线编辑与隐私敏感场景。macOS（Apple Silicon / Intel）与 Windows 安装包由 `.github/workflows/desktop-release.yml` 在打 tag 时构建，并发布到本仓库 [Releases](https://github.com/build-workbench/JadeAI/releases)。
+桌面客户端把 Next.js 服务与 SQLite 数据都运行在本机，适合个人离线编辑与隐私敏感场景。macOS（Apple Silicon / Intel）与 Windows 安装包由 `.github/workflows/desktop-release.yml` 在打 tag 时构建，并发布到本仓库 [Releases](https://github.com/holtwood-forks/JadeAI/releases)。
 
 | 平台 | 安装包 |
 |---|---|
@@ -343,7 +343,7 @@ SQLITE_PATH=/path/to/jade.db BACKUP_DIR=/path/to/backups BACKUP_KEEP=30 pnpm db:
 ### 本地开发
 
 ```bash
-git clone https://github.com/build-workbench/JadeAI.git
+git clone https://github.com/holtwood-forks/JadeAI.git
 cd JadeAI
 
 pnpm install

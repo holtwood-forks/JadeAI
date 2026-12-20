@@ -20,7 +20,7 @@ interface RuntimeConfig {
 }
 
 
-const DEFAULT_GITHUB_REPO = 'build-workbench/JadeAI';
+const DEFAULT_GITHUB_REPO = 'holtwood-forks/JadeAI';
 const DEFAULT_SITE_URL = 'http://localhost:3000';
 
 const RuntimeConfigContext = createContext<RuntimeConfig>({
