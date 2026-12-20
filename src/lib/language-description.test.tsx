@@ -1,7 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { inflateRawSync } from 'node:zlib';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Resume } from '@/types/resume';
 import { ModernTemplate } from '@/components/preview/templates/modern';
@@ -148,16 +145,44 @@ test('plain-text export renders language descriptions', () => {
   expect(text).toMatch(/能熟练阅读英文技术文档与论文/);
 });
 
-test('docx export renders language descriptions', async () => {
-  const tempDir = mkdtempSync(join(tmpdir(), 'jadeai-language-docx-'));
-  try {
-    const docxPath = join(tempDir, 'resume.docx');
-    writeFileSync(docxPath, await generateDocxBuffer(createResume('modern') as any));
-    const xml = execFileSync('unzip', ['-p', docxPath, 'word/document.xml'], { encoding: 'utf8' });
-    expect(xml).toMatch(/能熟练阅读英文技术文档与论文/);
-  } finally {
-    rmSync(tempDir, { recursive: true, force: true });
+// docx 是 zip 容器。Windows runner 没有 unzip 命令行工具，这里用 zlib
+// 直接解析中央目录并解压目标条目，保持测试跨平台。
+function extractZipEntryText(buf: Buffer, entryName: string): string {
+  let eocdOffset = -1;
+  for (let i = buf.length - 22; i >= 0; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
   }
+  if (eocdOffset < 0) throw new Error('not a zip file');
+  const entryCount = buf.readUInt16LE(eocdOffset + 10);
+  let offset = buf.readUInt32LE(eocdOffset + 16);
+  for (let i = 0; i < entryCount; i++) {
+    if (buf.readUInt32LE(offset) !== 0x02014b50) throw new Error('bad central directory');
+    const method = buf.readUInt16LE(offset + 10);
+    const compressedSize = buf.readUInt32LE(offset + 20);
+    const nameLen = buf.readUInt16LE(offset + 28);
+    const extraLen = buf.readUInt16LE(offset + 30);
+    const commentLen = buf.readUInt16LE(offset + 32);
+    const localHeaderOffset = buf.readUInt32LE(offset + 42);
+    const name = buf.toString('utf8', offset + 46, offset + 46 + nameLen);
+    if (name === entryName) {
+      const localNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+      const localExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+      const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+      const data = buf.subarray(dataStart, dataStart + compressedSize);
+      return (method === 8 ? inflateRawSync(data) : data).toString('utf8');
+    }
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  throw new Error(`zip entry not found: ${entryName}`);
+}
+
+test('docx export renders language descriptions', async () => {
+  const buf = await generateDocxBuffer(createResume('modern') as any);
+  const xml = extractZipEntryText(buf, 'word/document.xml');
+  expect(xml).toMatch(/能熟练阅读英文技术文档与论文/);
 });
 
 test('parsed resume schema accepts language descriptions', () => {
