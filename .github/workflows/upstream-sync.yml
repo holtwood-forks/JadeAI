@@ -147,6 +147,9 @@ jobs:
               '' \
               "冲突处理策略、风险分级验证矩阵与同步步骤见 [docs/fork-notes.md](${NOTES_URL})。"
           } > body.md
-          gh issue create \
-            --title "上游同步提醒：upstream/main 领先 ${COUNT} 个提交" \
-            --body-file body.md
+          # gh issue create 内部走 GraphQL createIssue mutation，GITHUB_TOKEN
+          # 对该 mutation 会被拒绝（即使 issues: write 已授）——实测本仓库每周
+          # 运行均失败于此。REST 端点无此问题。
+          gh api "repos/${{ github.repository }}/issues" \
+            -f title="上游同步提醒：upstream/main 领先 ${COUNT} 个提交" \
+            -f body=@body.md
