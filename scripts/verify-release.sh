@@ -7,11 +7,18 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 
 cd "$ROOT_DIR"
 
-pnpm lint
-pnpm audit:upstream
-pnpm type-check
-pnpm test
-pnpm build
+# 本机可能只有 corepack 没有独立 pnpm；脚本不得假定存在嵌套 pnpm 命令。
+if command -v pnpm >/dev/null 2>&1; then
+  PNPM=(pnpm)
+else
+  PNPM=(corepack pnpm)
+fi
+
+"${PNPM[@]}" lint
+"${PNPM[@]}" audit:upstream
+"${PNPM[@]}" type-check
+"${PNPM[@]}" test
+"${PNPM[@]}" build
 
 SQLITE_SMOKE_DIR="$(mktemp -d)"
 # Portable cleanup: some sandboxes reject `rm -rf` even on a mktemp dir.

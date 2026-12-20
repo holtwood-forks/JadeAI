@@ -42,7 +42,13 @@ if [ "${ALLOW_NON_MAIN_BRANCH:-false}" != "true" ] && [ "$CURRENT_BRANCH" != "ma
 fi
 
 if [ "${SKIP_RELEASE_CHECK:-false}" != "true" ]; then
-  pnpm --dir "$SCRIPT_DIR" run release:check
+  # 本机可能只有 corepack 没有独立 pnpm；脚本不得假定存在嵌套 pnpm 命令。
+  if command -v pnpm >/dev/null 2>&1; then
+    PNPM=(pnpm)
+  else
+    PNPM=(corepack pnpm)
+  fi
+  "${PNPM[@]}" --dir "$SCRIPT_DIR" run release:check
 fi
 
 normalize_proxy_for_build() {
