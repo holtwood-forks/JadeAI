@@ -18,6 +18,7 @@ JadeAI 是一个 AI 驱动的简历与求职工作台（Next.js / React / TypeSc
 - 编辑器预览与 PDF/HTML 导出统一按当前模板合并主题默认值；导入稀疏主题配置时也不再误用全局默认色覆盖模板身份色。
 - `/linkedin-photo` 页面与接口的公开 BYOK 行为对齐：未登录访客使用自己的 Gemini Key 也可生成，匿名请求改用更严格的 IP 限流。
 - sitemap 静态页面的 `lastmod` 在进程生命周期内保持稳定，不再每次请求都变化。
+- 桌面端更新检查直接指向 `holtwood-forks/JadeAI`，不再依赖仓库改名后的 GitHub 重定向（重定向失效曾会导致更新检查静默失灵）。
 
 ### 变更
 
