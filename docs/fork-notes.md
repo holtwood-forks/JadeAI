@@ -103,11 +103,13 @@ git config push.followTags false
 
 若只想检查分支而不接受任何 tag，使用 `git fetch upstream --no-tags`。
 
+**实测陷阱（2026-12）**：机器全局配置 `fetch.pruneTags=true` 时，`--no-tags` 会被覆盖——fetch 仍会按 `refs/tags/*:refs/tags/*` 拉取全部上游 tag 进全局命名空间（实测复现：`git fetch upstream --no-tags` 新建 `v0.8.2` 并试图覆盖 fork 的 `v0.8.0`）。此时改用 `git -c fetch.pruneTags=false fetch upstream --no-tags`（已验证不拉 tag 且正常更新 `upstream/main`）。同理，若 `push.followTags=true` 且被污染的上游 annotated tag 指向 main 可达的提交，一次普通 `git push origin main` 就会把上游 tag 推上 origin（`git push --dry-run origin main` 可预检）——务必按上文设 `push.followTags false`。
+
 ## 7. 标准同步流程
 
 ```bash
-# 1. 拉取上游，查看落后多少
-git fetch upstream --no-tags
+# 1. 拉取上游，查看落后多少（pruneTags 陷阱见 §6）
+git -c fetch.pruneTags=false fetch upstream --no-tags
 git rev-list --count HEAD..upstream/main
 git log --oneline HEAD..upstream/main   # 逐条浏览，先想好采纳/拒绝
 
