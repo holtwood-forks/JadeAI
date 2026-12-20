@@ -126,6 +126,16 @@ git config --add remote.upstream.fetch '+refs/tags/*:refs/tags/upstream/*'   # �
 - 机器全局 `fetch.prune=true` 与手工镜像 refspec 组合是剪刀：`git fetch origin '+refs/tags/*:refs/tags/*'` 会把本地所有 origin 没有的 tag（包括整个 `upstream/*` 命名空间）** prune 掉**（实测发生，靠重新 fetch upstream 恢复）。手工 tag 镜像操作一律加 `--no-prune`。
 - 事故期间观察到上游的「Build & Push Docker Image」workflow 在 fork 仓库里运行——tag 指向上游提交时，GitHub 按**该提交树里的 workflow 文件**执行。这再次说明错误 tag 不只是命名问题，会引入并执行上游的自动化。
 
+## 6.5 仓库安全姿态（2026-12-20 对抗性治理后）
+
+GitHub 侧的以下设置在仓库内容中不可见，在此备案：
+
+- **Secret scanning + push protection**：已开启（公开仓免费）。推送含密钥的提交会被服务端拦截。
+- **main 分支保护**：要求 `quality` check 绿才能合并 PR（strict 模式）；禁止 force-push 与删除 main；`enforce_admins=false`——维护者 admin 直推 main 的工作流不受影响，保护主要约束外部 PR 与防误操作。
+- **Workflow token 默认为 read**：`GITHUB_TOKEN` 仓库级默认只读，各 workflow 用 `permissions:` 显式按需授权。注意已知平台缺陷：`gh issue create` 走 GraphQL createIssue mutation 会被 GITHUB_TOKEN 拒绝（即使授权齐全），写操作一律用 `gh api` REST 端点。
+- **Dependabot 未开启**：依赖安全更新靠 `pnpm audit` 人工节奏与 overrides 机制（见 pnpm-workspace.yaml）。
+- **身份演进**：lessup → build-workbench → **holtwood-forks**（现规范身份）。旧名均为退役身份，门禁扫描拦截。
+
 ## 7. 标准同步流程
 
 ```bash
