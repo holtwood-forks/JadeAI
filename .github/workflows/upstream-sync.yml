@@ -149,7 +149,8 @@ jobs:
           } > body.md
           # gh issue create 内部走 GraphQL createIssue mutation，GITHUB_TOKEN
           # 对该 mutation 会被拒绝（即使 issues: write 已授）——实测本仓库每周
-          # 运行均失败于此。REST 端点无此问题。
+          # 运行均失败于此。REST 端点无此问题。注意必须用 -F 而非 -f：
+          # @文件读取是 -F 的魔法，-f 会把 "@body.md" 当字面字符串发送（已实证）。
           gh api "repos/${{ github.repository }}/issues" \
             -f title="上游同步提醒：upstream/main 领先 ${COUNT} 个提交" \
-            -f body=@body.md
+            -F body=@body.md
