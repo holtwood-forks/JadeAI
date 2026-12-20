@@ -122,7 +122,7 @@ git config --add remote.upstream.fetch '+refs/tags/*:refs/tags/upstream/*'   # �
 **tag 命名空间审计实录（2026-12-20 对抗性审核）**：
 
 - fork 在 origin 上的版本 tag（v0.3.5…v0.8.0）全部是 fork 自己的发布 lineage（main 可达、与上游同名 tag 指向不同 commit）——v0.4.0…v0.7.0 与上游**同名不同 commit**，是永久并存的撞名，靠 `upstream/` 命名空间消歧，不要试图"统一"。
-- 事故连锁反应：误推 tag 触发 release 自动化后，即使中途删除远端 tag，发布 job 创建 Release 时会把 tag 重新创建为**轻量 tag 且指向当时的 main HEAD**——origin 一度出现指向文档提交的垃圾 v0.8.1。删除 Release 不会连带删 tag（`gh release delete` 需 `--cleanup-tag`）。**下次发版前必须确认 origin 的 v0.8.1 已清除，否则 fork 无法用该版本号**；上游已占用 v0.8.1/v0.8.2，fork 版本号撞名时照常发自己的——命名空间机制已消歧。
+- 事故连锁反应：误推 tag 触发 release 自动化后，即使中途删除远端 tag，发布 job 创建 Release 时会把 tag 重新创建为**轻量 tag 且指向当时的 main HEAD**——origin 一度出现指向文档提交的垃圾 v0.8.1。删除 Release 不会连带删 tag（`gh release delete` 需 `--cleanup-tag`）。该垃圾 tag 已于 2026-12-20 从 origin 清除，fork 可正常使用 v0.8.1 发版。上游已占用 v0.8.1/v0.8.2，fork 版本号撞名时照常发自己的——命名空间机制已消歧。
 - 机器全局 `fetch.prune=true` 与手工镜像 refspec 组合是剪刀：`git fetch origin '+refs/tags/*:refs/tags/*'` 会把本地所有 origin 没有的 tag（包括整个 `upstream/*` 命名空间）** prune 掉**（实测发生，靠重新 fetch upstream 恢复）。手工 tag 镜像操作一律加 `--no-prune`。
 - 事故期间观察到上游的「Build & Push Docker Image」workflow 在 fork 仓库里运行——tag 指向上游提交时，GitHub 按**该提交树里的 workflow 文件**执行。这再次说明错误 tag 不只是命名问题，会引入并执行上游的自动化。
 
