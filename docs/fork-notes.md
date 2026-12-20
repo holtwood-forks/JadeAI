@@ -103,13 +103,28 @@ git config push.followTags false
 
 若只想检查分支而不接受任何 tag，使用 `git fetch upstream --no-tags`。
 
-**实测陷阱（2026-12）**：机器全局配置 `fetch.pruneTags=true` 时，`--no-tags` 会被覆盖——fetch 仍会按 `refs/tags/*:refs/tags/*` 拉取全部上游 tag 进全局命名空间（实测复现：`git fetch upstream --no-tags` 新建 `v0.8.2` 并试图覆盖 fork 的 `v0.8.0`）。此时改用 `git -c fetch.pruneTags=false fetch upstream --no-tags`（已验证不拉 tag 且正常更新 `upstream/main`）。同理，若 `push.followTags=true` 且被污染的上游 annotated tag 指向 main 可达的提交，一次普通 `git push origin main` 就会把上游 tag 推上 origin（`git push --dry-run origin main` 可预检）——务必按上文设 `push.followTags false`。
+**实测陷阱（2026-12，含完整实验矩阵）**：上游 tag 污染全局命名空间有三条独立通道，防御必须三层齐全：
+
+1. **自动跟随**（默认行为）：无任何特殊配置时，普通 `git fetch upstream` 就会把指向已抓取提交的 tag 自动拉进全局命名空间。根治：`git config remote.upstream.tagOpt --no-tags`（对该 remote 永久关闭自动跟随，且**不影响**命名空间 refspec 显式镜像）。
+2. **`fetch.pruneTags=true`**：若机器全局配置开启，它会**覆盖一切**——`--no-tags` 命令行与 `remote.upstream.tagOpt` 双双失效，tag 仍按 `refs/tags/*:refs/tags/*` 进全局命名空间，甚至试图覆盖 fork 自己的 `v0.8.0`（均实测复现）。唯一解法：仓库级 `git config fetch.pruneTags false` 覆盖全局。
+3. **`push.followTags=true`**：若被污染的上游 annotated tag 指向 main 可达的提交，一次普通 `git push origin main` 就会把上游 tag 推上 origin，触发 release 自动化发布错误产物（2026-12-20 实测发生：误发 v0.8.1 Release 含三平台安装包，已删除）。防御：`git config push.followTags false`；push 前可用 `git push --dry-run origin main` 预检。
+
+**本机根治配置（三层全部已应用并实测验证）**：
+
+```bash
+git config fetch.pruneTags false                              # 仓库级，对抗全局 pruneTags=true
+git config remote.upstream.tagOpt --no-tags                   # 关闭该 remote 的 tag 自动跟随
+git config --add remote.upstream.fetch '+refs/tags/*:refs/tags/upstream/*'   # 上游 tag 显式镜像进命名空间
+```
+
+验证方法：普通 `git fetch upstream` 后，`git tag -l 'v*'` 应只见 fork 自己的版本 tag，`git tag -l 'upstream/*'` 应完整镜像上游 tag。逐条命令防护（`git -c fetch.pruneTags=false fetch upstream --no-tags`）仍有效，但要求每次不忘——优先用上面的永久配置。
 
 ## 7. 标准同步流程
 
 ```bash
-# 1. 拉取上游，查看落后多少（pruneTags 陷阱见 §6）
-git -c fetch.pruneTags=false fetch upstream --no-tags
+# 1. 拉取上游，查看落后多少（前置：本机已按 §6 完成三层根治配置；
+#    未配置的机器改用 git -c fetch.pruneTags=false fetch upstream --no-tags）
+git fetch upstream
 git rev-list --count HEAD..upstream/main
 git log --oneline HEAD..upstream/main   # 逐条浏览，先想好采纳/拒绝
 
